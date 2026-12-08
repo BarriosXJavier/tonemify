@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { defaults, defaultsDark, hslToOKLCH, oklchToCSS } from "@/lib/color-utils";
+import { createDefaultTheme } from "@/lib/theme-model";
 import { ColorConfig } from "@/lib/types";
 import {
   decodeThemeFromURL,
+  decodeThemeModelFromURL,
+  encodeThemeModelToURL,
   encodeThemeToURL,
   generateShareableURL,
   getThemeFromURL,
@@ -12,7 +15,7 @@ function formatThemeCSS(
   light: Record<string, ColorConfig>,
   dark: Record<string, ColorConfig>,
   radius: string,
-  format: "hsl" | "oklch"
+  format: "hsl" | "oklch",
 ): string {
   const formatValue = (config: ColorConfig): string => {
     if (format === "oklch") {
@@ -35,7 +38,7 @@ function formatThemeCSS(
 }
 
 describe("theme serialization and URL sharing", () => {
-  test("encodes and decodes light/dark theme tokens via URL payload", () => {
+  test("encodes and decodes legacy v0 light/dark theme tokens via URL payload", () => {
     const encoded = encodeThemeToURL(defaults, defaultsDark);
     expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/);
 
@@ -44,9 +47,38 @@ describe("theme serialization and URL sharing", () => {
     expect(decoded?.light.primary).toEqual(defaults.primary);
     expect(decoded?.dark.background).toEqual(defaultsDark.background);
     expect(decoded?.light["sidebar-ring"]).toEqual(defaults["sidebar-ring"]);
+
+    const modelDecoded = decodeThemeModelFromURL(encoded);
+    expect(modelDecoded?.migratedFromVersion).toBe(0);
   });
 
-  test("rounds fractional values cleanly and rejects malformed payloads", () => {
+  test("round-trips versioned Theme model with Unicode name, radius, format, and alpha", () => {
+    const theme = createDefaultTheme({
+      name: "Café Bloom",
+      radius: "0.75rem",
+      format: "oklch",
+      includeAlpha: true,
+    });
+    theme.light.primary = { hue: 217.2, saturation: 91.3, lightness: 59.8, alpha: 0.75 };
+
+    const encoded = encodeThemeModelToURL(theme);
+    const decoded = decodeThemeModelFromURL(encoded);
+
+    expect(decoded).toBeDefined();
+    expect(decoded?.migratedFromVersion).toBe(1);
+    expect(decoded?.theme.name).toBe("Café Bloom");
+    expect(decoded?.theme.radius).toBe("0.75rem");
+    expect(decoded?.theme.format).toBe("oklch");
+    expect(decoded?.theme.includeAlpha).toBe(true);
+    expect(decoded?.light.primary).toEqual({
+      hue: 217.2,
+      saturation: 91.3,
+      lightness: 59.8,
+      alpha: 0.75,
+    });
+  });
+
+  test("rounds fractional values cleanly and rejects malformed or out-of-range payloads", () => {
     const fractional: Record<string, ColorConfig> = {
       primary: { hue: 217.24, saturation: 91.26, lightness: 59.84, alpha: 0.754 },
     };
@@ -60,15 +92,29 @@ describe("theme serialization and URL sharing", () => {
       alpha: 0.75,
     });
     expect(decodeThemeFromURL("not-valid-base64-json!!!")).toBeNull();
+
+    const invalidCoords = btoa(
+      JSON.stringify({ v: 1, l: { primary: [200, 250, 50] }, d: { primary: [200, 50, 50] } }),
+    )
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=/g, "");
+    expect(decodeThemeModelFromURL(invalidCoords)).toBeNull();
   });
 
   test("builds shareable URLs and safely handles missing window", () => {
-    const url = generateShareableURL(defaults, defaultsDark, "https://tonemify.example");
+    const url = generateShareableURL(defaults, defaultsDark, "https://tonemify.example", {
+      radius: "1rem",
+      format: "oklch",
+      name: "Shared OKLCH",
+    });
     expect(url).toContain("https://tonemify.example/?theme=");
 
     const token = url.split("?theme=")[1];
-    const decoded = decodeThemeFromURL(token);
-    expect(decoded?.light.primary).toEqual(defaults.primary);
+    const decoded = decodeThemeModelFromURL(token);
+    expect(decoded?.theme.radius).toBe("1rem");
+    expect(decoded?.theme.format).toBe("oklch");
+    expect(decoded?.theme.name).toBe("Shared OKLCH");
     expect(getThemeFromURL()).toBeNull();
   });
 
