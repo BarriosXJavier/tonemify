@@ -86,7 +86,7 @@ export const EditorToolbar = memo(function EditorToolbar({
     <>
       <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs">
         <span className="text-muted-foreground">
-          {isDirty ? "Unsaved changes" : "All changes saved locally"}
+          {isDirty ? "Unsaved edits" : "No pending edits"}
         </span>
         <span
           className={isDirty ? "text-warning" : "text-success"}
