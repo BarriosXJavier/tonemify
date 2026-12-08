@@ -12,7 +12,11 @@ import {
 import { buildEditorShortcuts } from "@/lib/keyboard-shortcuts";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { ThemeTokenValues, createDefaultTheme } from "@/lib/theme-model";
-import { importThemeInput, serializeThemeToCSS } from "@/lib/theme-serialization";
+import {
+  importThemeInput,
+  serializeThemeToCSS,
+  ThemeImportResult,
+} from "@/lib/theme-serialization";
 import { themeStorage } from "@/lib/theme-storage";
 import { DEFAULT_RADIUS } from "@/lib/theme-tokens";
 import { ColorConfig, ColorFormat, ColorInputFormat } from "@/lib/types";
@@ -234,44 +238,45 @@ export function useThemeEditor() {
     toast.success("Random theme generated!");
   }, []);
 
-  const importTheme = useCallback(
-    (input: string, formatHint: ColorInputFormat): boolean => {
-      const result = importThemeInput(input, formatHint, {
-        defaultRadius: state.radius,
-      });
-
-      if (!result.ok) {
-        toast.error(
-          result.errors[0]?.message ??
-            "Failed to parse theme. Please check the format.",
-        );
-        return false;
-      }
-
-      const { theme } = result;
-      dispatch({
-        type: "APPLY_THEME",
-        light: theme.light,
-        dark: theme.dark,
-        radius: theme.radius,
-        format: theme.format,
-        includeAlpha: theme.includeAlpha,
-      });
-
-      if (result.kind === "single-color") {
-        toast.success("Theme generated from color!");
-      } else if (result.warnings.length > 0) {
-        toast.success(
-          `Theme updated (${result.warnings.length} notice${result.warnings.length === 1 ? "" : "s"}).`,
-        );
-      } else {
-        toast.success("Theme updated successfully!");
-      }
-
-      return true;
-    },
+  const previewImport = useCallback(
+    (input: string, formatHint: ColorInputFormat): ThemeImportResult =>
+      importThemeInput(input, formatHint, { defaultRadius: state.radius }),
     [state.radius],
   );
+
+  // Keep the preview/apply split available to the import dialog so invalid or
+  // warning-heavy input is reviewed before it mutates the current theme.
+  const applyImportedTheme = useCallback((result: ThemeImportResult): boolean => {
+    if (!result.ok) {
+      toast.error(
+        result.errors[0]?.message ??
+          "Failed to parse theme. Please check the format.",
+      );
+      return false;
+    }
+
+    const { theme } = result;
+    dispatch({
+      type: "APPLY_THEME",
+      light: theme.light,
+      dark: theme.dark,
+      radius: theme.radius,
+      format: theme.format,
+      includeAlpha: theme.includeAlpha,
+    });
+
+    if (result.kind === "single-color") {
+      toast.success("Theme generated from color!");
+    } else if (result.warnings.length > 0) {
+      toast.success(
+        `Theme updated (${result.warnings.length} notice${result.warnings.length === 1 ? "" : "s"}).`,
+      );
+    } else {
+      toast.success("Theme updated successfully!");
+    }
+
+    return true;
+  }, []);
 
   const saveTheme = useCallback(
     (name: string): boolean => {
@@ -443,7 +448,8 @@ export function useThemeEditor() {
     applyHarmony,
     applyTailwindColor,
     generateRandomTheme,
-    importTheme,
+    previewImport,
+    applyImportedTheme,
     saveTheme,
     copyThemeCSS,
     resetToDefault,

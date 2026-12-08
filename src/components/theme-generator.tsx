@@ -41,7 +41,8 @@ export default function ThemeGenerator() {
     applyPreset,
     applyTailwindColor,
     generateRandomTheme,
-    importTheme,
+    previewImport,
+    applyImportedTheme,
     saveTheme,
     copyThemeCSS,
     resetToDefault,
@@ -129,7 +130,8 @@ export default function ThemeGenerator() {
       <ImportThemeDialog
         open={importDialogOpen}
         onOpenChange={setImportDialogOpen}
-        onImport={importTheme}
+        onPreview={previewImport}
+        onApply={applyImportedTheme}
       />
 
       <ConvertColorDialog
