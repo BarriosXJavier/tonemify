@@ -1,5 +1,5 @@
 import { ColorConfig } from "./types";
-import { hslToRGB } from "./color-utils";
+import { hslToRGB, rgbToHSL } from "./color-utils";
 
 /**
  * WCAG compliance levels
@@ -16,6 +16,76 @@ export interface ContrastResult {
   passAAA: boolean;
   score: "fail" | "aa" | "aaa";
   recommendation?: string;
+}
+
+export type ColorVisionDeficiency =
+  | "protanopia"
+  | "deuteranopia"
+  | "tritanopia"
+  | "achromatopsia";
+
+type RGB = { r: number; g: number; b: number };
+
+const COLOR_VISION_MATRICES: Record<ColorVisionDeficiency, readonly number[][]> = {
+  protanopia: [
+    [0.567, 0.433, 0],
+    [0.558, 0.442, 0],
+    [0, 0.242, 0.758],
+  ],
+  deuteranopia: [
+    [0.625, 0.375, 0],
+    [0.7, 0.3, 0],
+    [0, 0.3, 0.7],
+  ],
+  tritanopia: [
+    [0.95, 0.05, 0],
+    [0, 0.433, 0.567],
+    [0, 0.475, 0.525],
+  ],
+  achromatopsia: [
+    [0.2126, 0.7152, 0.0722],
+    [0.2126, 0.7152, 0.0722],
+    [0.2126, 0.7152, 0.0722],
+  ],
+};
+
+function clampChannel(value: number): number {
+  return Math.max(0, Math.min(255, value));
+}
+
+/** Simulate a common color-vision deficiency while preserving alpha. */
+export function simulateColorVision(
+  color: ColorConfig,
+  deficiency: ColorVisionDeficiency,
+): ColorConfig {
+  const rgb = hslToRGB(color);
+  const matrix = COLOR_VISION_MATRICES[deficiency];
+  const simulated: RGB = {
+    r: clampChannel(matrix[0][0] * rgb.r + matrix[0][1] * rgb.g + matrix[0][2] * rgb.b),
+    g: clampChannel(matrix[1][0] * rgb.r + matrix[1][1] * rgb.g + matrix[1][2] * rgb.b),
+    b: clampChannel(matrix[2][0] * rgb.r + matrix[2][1] * rgb.g + matrix[2][2] * rgb.b),
+  };
+
+  return { ...rgbToHSL(simulated.r, simulated.g, simulated.b), alpha: color.alpha ?? 1 };
+}
+
+/** Composite a translucent foreground over an opaque backdrop for contrast checks. */
+export function compositeColor(
+  foreground: ColorConfig,
+  backdrop: ColorConfig,
+): ColorConfig {
+  const fg = hslToRGB(foreground);
+  const bg = hslToRGB(backdrop);
+  const alpha = Math.max(0, Math.min(1, foreground.alpha ?? 1));
+
+  return {
+    ...rgbToHSL(
+      fg.r * alpha + bg.r * (1 - alpha),
+      fg.g * alpha + bg.g * (1 - alpha),
+      fg.b * alpha + bg.b * (1 - alpha),
+    ),
+    alpha: 1,
+  };
 }
 
 /**
@@ -38,8 +108,12 @@ export function calculateContrastRatio(
   color1: ColorConfig,
   color2: ColorConfig
 ): number {
-  const rgb1 = hslToRGB(color1);
-  const rgb2 = hslToRGB(color2);
+  const opaqueBackdrop = { ...color1, alpha: 1 };
+  const resolvedColor1 =
+    (color1.alpha ?? 1) < 1 ? compositeColor(color1, color2) : opaqueBackdrop;
+  const resolvedColor2 = { ...color2, alpha: 1 };
+  const rgb1 = hslToRGB(resolvedColor1);
+  const rgb2 = hslToRGB(resolvedColor2);
 
   const l1 = getRelativeLuminance(rgb1.r, rgb1.g, rgb1.b);
   const l2 = getRelativeLuminance(rgb2.r, rgb2.g, rgb2.b);

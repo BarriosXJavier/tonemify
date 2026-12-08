@@ -12,6 +12,8 @@ import {
   parseThemeJSON,
   serializeThemeToCSS,
   serializeThemeToJSON,
+  serializeThemeToTailwindV3,
+  serializeThemeToTailwindV4,
 } from "@/lib/theme-serialization";
 import { RADIUS_PRESETS } from "@/lib/theme-tokens";
 
@@ -189,5 +191,22 @@ describe("theme-serialization and model contracts", () => {
     if (!autoSingleColor.ok) {
       expect(autoSingleColor.errors[0].code).toBe("FORMAT_REQUIRED");
     }
+  });
+
+  test("exports Tailwind v3 and v4 integration formats", () => {
+    const hslTheme = createDefaultTheme({ name: "Tailwind HSL", format: "hsl" });
+    const v3 = serializeThemeToTailwindV3(hslTheme);
+    const v4 = serializeThemeToTailwindV4(hslTheme);
+
+    expect(v3).toContain('darkMode: ["class"]');
+    expect(v3).toContain('"primary": "hsl(var(--primary))"');
+    expect(v4).toContain("@theme inline");
+    expect(v4).toContain("--color-primary: var(--primary);");
+    expect(v4).toContain(":root {");
+
+    const oklchTheme = createDefaultTheme({ format: "oklch" });
+    expect(serializeThemeToTailwindV3(oklchTheme)).toContain(
+      '"primary": "var(--primary)"',
+    );
   });
 });

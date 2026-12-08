@@ -13,6 +13,11 @@ import {
   parseOKLCH,
   parseToHSL,
 } from "@/lib/color-utils";
+import {
+  calculateContrastRatio,
+  compositeColor,
+  simulateColorVision,
+} from "@/lib/accessibility";
 
 describe("color-utils parsing and conversion", () => {
   test("parses hex colors with and without alpha", () => {
@@ -123,5 +128,21 @@ describe("color-utils parsing and conversion", () => {
     expect(light.primary.hue).toBe(210);
     expect(dark.primary.hue).toBe(210);
     expect(light.background.lightness).toBeGreaterThan(dark.background.lightness);
+  });
+
+  test("supports alpha-aware compositing and color-vision simulation", () => {
+    const white = { hue: 0, saturation: 0, lightness: 100, alpha: 1 };
+    const translucentBlack = { hue: 0, saturation: 0, lightness: 0, alpha: 0.5 };
+    const composite = compositeColor(translucentBlack, white);
+
+    expect(composite.lightness).toBeCloseTo(50, 0);
+    expect(calculateContrastRatio(translucentBlack, white)).toBeCloseTo(3.98, 1);
+
+    for (const deficiency of ["protanopia", "deuteranopia", "tritanopia", "achromatopsia"] as const) {
+      const simulated = simulateColorVision(defaults.primary, deficiency);
+      expect(simulated.alpha).toBe(defaults.primary.alpha);
+      expect(simulated.hue).toBeGreaterThan(-1);
+      expect(simulated.hue).toBeLessThan(360);
+    }
   });
 });
