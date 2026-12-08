@@ -20,6 +20,7 @@ import {
   ContrastResult,
   ColorVisionDeficiency,
   simulateColorVision,
+  suggestContrastImprovement,
 } from "@/lib/accessibility";
 import { Progress } from "@/components/ui/progress";
 
@@ -29,6 +30,7 @@ interface AccessibilityCheckerProps {
   activeMode: "light" | "dark";
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onApplyColorFix?: (token: string, color: ColorConfig) => void;
 }
 
 export default function AccessibilityChecker({
@@ -37,6 +39,7 @@ export default function AccessibilityChecker({
   activeMode,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
+  onApplyColorFix,
 }: AccessibilityCheckerProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
@@ -46,6 +49,14 @@ export default function AccessibilityChecker({
   const report = generateAccessibilityReport(currentColors);
   const [visionMode, setVisionMode] = useState<ColorVisionDeficiency | "normal">("normal");
   const previewTokens = ["background", "foreground", "primary", "secondary", "accent"];
+  const pairTokens: Record<string, { background: string; foreground: string }> = {
+    background_foreground: { background: "background", foreground: "foreground" },
+    primary_primaryForeground: { background: "primary", foreground: "primary-foreground" },
+    secondary_secondaryForeground: { background: "secondary", foreground: "secondary-foreground" },
+    card_cardForeground: { background: "card", foreground: "card-foreground" },
+    muted_mutedForeground: { background: "muted", foreground: "muted-foreground" },
+    destructive_destructiveForeground: { background: "destructive", foreground: "destructive-foreground" },
+  };
 
   const getScoreColor = (score: string) => {
     switch (score) {
@@ -82,6 +93,13 @@ export default function AccessibilityChecker({
 
   const renderContrastCheck = (key: string, result: ContrastResult) => {
     const names = getColorPairName(key);
+    const tokens = pairTokens[key];
+    const background = tokens ? currentColors[tokens.background] : undefined;
+    const foreground = tokens ? currentColors[tokens.foreground] : undefined;
+    const suggestedForeground =
+      background && foreground
+        ? suggestContrastImprovement(background, foreground)
+        : undefined;
     
     return (
       <Card key={key} className="border">
@@ -131,6 +149,15 @@ export default function AccessibilityChecker({
                 <p className="text-xs text-muted-foreground">
                   💡 {result.recommendation}
                 </p>
+              )}
+              {!result.passAA && suggestedForeground && onApplyColorFix && tokens && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onApplyColorFix(tokens.foreground, suggestedForeground)}
+                >
+                  Apply suggested {names.foreground} fix
+                </Button>
               )}
             </div>
 

@@ -11,7 +11,7 @@ Tonemify is a web application designed to help users generate, prototype and man
 - **Clipboard Integration**: Copy your generated themes directly to your clipboard for easy use.
 - **Validated Imports**: Review parsed CSS, JSON, or single-color imports before applying them.
 - **Semantic Token Editing**: Search and edit grouped shadcn tokens with light/dark theme support.
-- **Accessibility Tools**: Contrast analysis with alpha compositing and color-vision simulation utilities.
+- **Accessibility Tools**: Contrast analysis with alpha compositing, actionable foreground fixes, and color-vision simulation.
 - **Tailwind Exports**: Generate Tailwind v3 configuration and Tailwind v4 `@theme` mappings.
 - **Accessibility Preview**: Simulate common color-vision deficiencies while reviewing contrast pairs.
 - **Multi-format Export**: Copy or download CSS, JSON, Tailwind v3, and Tailwind v4 theme output.

@@ -42,6 +42,7 @@ export default function ThemeGenerator() {
     closePreview,
     updateColor,
     commitColorEdit,
+    applyColorFix,
     setActiveToken,
     switchMode,
     setColorFormat,
@@ -170,6 +171,7 @@ export default function ThemeGenerator() {
           lightColors={state.light}
           darkColors={state.dark}
           activeMode={state.activeMode}
+          onApplyColorFix={applyColorFix}
           open={accessibilityDialogOpen}
           onOpenChange={setAccessibilityDialogOpen}
         />

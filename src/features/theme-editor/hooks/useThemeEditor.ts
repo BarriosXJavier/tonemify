@@ -137,6 +137,15 @@ export function useThemeEditor() {
     dispatch({ type: "COMMIT_HISTORY" });
   }, []);
 
+  const applyColorFix = useCallback((token: string, color: ColorConfig) => {
+    dispatch({
+      type: "SET_COLOR",
+      token,
+      patch: color,
+      commitHistory: true,
+    });
+  }, []);
+
   const setActiveToken = useCallback((token: string | null) => {
     dispatch({ type: "SET_ACTIVE_TOKEN", token });
   }, []);
@@ -452,6 +461,7 @@ export function useThemeEditor() {
     closePreview,
     updateColor,
     commitColorEdit,
+    applyColorFix,
     setActiveToken,
     switchMode,
     setColorFormat,
