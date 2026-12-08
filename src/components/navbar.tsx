@@ -11,48 +11,11 @@ import {
 import { MenuIcon, Save, Github } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import KeyboardShortcutsDialog from "./keyboard-shortcuts-dialog";
-import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
-import { KeyboardShortcut, getModifierKey } from "@/lib/keyboard-shortcuts";
+import { buildEditorShortcuts } from "@/lib/keyboard-shortcuts";
 import { useMemo } from "react";
 
 export default function Navbar() {
-  // Keyboard shortcuts configuration (no actions in navbar, just for display)
-  const modifierKey = getModifierKey();
-  const shortcuts: KeyboardShortcut[] = useMemo(() => [
-    {
-      key: "c",
-      [modifierKey]: true,
-      description: "Copy theme CSS",
-      action: () => {},
-    },
-    {
-      key: "s",
-      [modifierKey]: true,
-      description: "Save theme",
-      action: () => {},
-    },
-    {
-      key: "r",
-      [modifierKey]: true,
-      description: "Generate random theme",
-      action: () => {},
-    },
-    {
-      key: "l",
-      [modifierKey]: true,
-      description: "Switch to light mode",
-      action: () => {},
-    },
-    {
-      key: "d",
-      [modifierKey]: true,
-      description: "Switch to dark mode",
-      action: () => {},
-    },
-  ], [modifierKey]);
-
-  // Register empty shortcuts (actual shortcuts registered in ThemeGenerator)
-  useKeyboardShortcuts([]);
+  const shortcuts = useMemo(() => buildEditorShortcuts(), []);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 w-full">
