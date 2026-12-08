@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ColorConfig } from "@/lib/types";
+import { ColorConfig, ColorFormat } from "@/lib/types";
 import { Share2, Copy, Check, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { generateShareableURL, copyShareableURL } from "@/lib/url-sharing";
@@ -20,28 +20,43 @@ import { generateShareableURL, copyShareableURL } from "@/lib/url-sharing";
 interface ShareThemeDialogProps {
   lightColors: Record<string, ColorConfig>;
   darkColors: Record<string, ColorConfig>;
+  radius?: string;
+  colorFormat?: ColorFormat;
+  includeAlpha?: boolean;
+  themeName?: string;
 }
 
 export default function ShareThemeDialog({
   lightColors,
   darkColors,
+  radius,
+  colorFormat,
+  includeAlpha,
+  themeName,
 }: ShareThemeDialogProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shareURL, setShareURL] = useState("");
 
+  const shareOptions = {
+    name: themeName,
+    radius,
+    format: colorFormat,
+    includeAlpha,
+  };
+
   const handleOpen = (isOpen: boolean) => {
     setOpen(isOpen);
     if (isOpen) {
       // Generate URL when dialog opens
-      const url = generateShareableURL(lightColors, darkColors);
+      const url = generateShareableURL(lightColors, darkColors, undefined, shareOptions);
       setShareURL(url);
       setCopied(false);
     }
   };
 
   const handleCopyURL = async () => {
-    const success = await copyShareableURL(lightColors, darkColors);
+    const success = await copyShareableURL(lightColors, darkColors, shareOptions);
     if (success) {
       setCopied(true);
       toast.success("Shareable link copied to clipboard!");

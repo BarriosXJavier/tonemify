@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,84 +25,65 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { ColorConfig } from "@/lib/types";
+import { serializeThemeToCSS } from "@/lib/theme-serialization";
+import { StoredThemeRecord, themeStorage } from "@/lib/theme-storage";
+
+function toHslCssString(color: ColorConfig | undefined, fallback: string): string {
+  if (!color) return fallback;
+  const alpha = color.alpha ?? 1;
+  return alpha < 1
+    ? `hsla(${color.hue}, ${color.saturation}%, ${color.lightness}%, ${alpha})`
+    : `hsl(${color.hue}, ${color.saturation}%, ${color.lightness}%)`;
+}
 
 const SavedThemesPage = () => {
-  const [savedThemes, setSavedThemes] = useState<Record<string, string>>({});
+  const router = useRouter();
+  const [savedThemes, setSavedThemes] = useState<StoredThemeRecord[]>([]);
 
   useEffect(() => {
-    const themes = Object.keys(localStorage).reduce(
-      (acc, key) => {
-        if (key.startsWith("theme-")) {
-          acc[key] = localStorage.getItem(key) || "";
-        }
-        return acc;
-      },
-      {} as Record<string, string>,
-    );
-    setSavedThemes(themes);
+    const syncThemes = () => {
+      const { themes, errors } = themeStorage.list();
+      setSavedThemes(themes);
+      if (errors.length > 0) {
+        console.warn("Skipped corrupted saved themes:", errors);
+      }
+    };
+
+    syncThemes();
+    return themeStorage.watch(() => {
+      syncThemes();
+    });
   }, []);
 
-  const parseThemeColors = (css: string) => {
-    const colors: Record<string, { value: string; hsl: string }> = {};
-
-    // Try to parse both HSL and OKLCH formats
-    const hslRegex =
-      /--([a-zA-Z0-9-]+):\s*([0-9.]+)\s+([0-9.]+)%\s+([0-9.]+)%/g;
-    const oklchRegex =
-      /--([a-zA-Z0-9-]+):\s*oklch\(([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\)/g;
-    const lightSectionRegex = /:root\s*{([^}]*)}/s;
-
-    const lightSectionMatch = css.match(lightSectionRegex);
-    if (lightSectionMatch) {
-      const content = lightSectionMatch[1];
-
-      // Parse HSL format
-      let match;
-      while ((match = hslRegex.exec(content)) !== null) {
-        const [, name, h, s, l] = match;
-        colors[name] = {
-          value: `${h} ${s}% ${l}%`,
-          hsl: `hsl(${h}, ${s}%, ${l}%)`,
-        };
-      }
-
-      // Parse OKLCH format - convert to HSL for preview
-      while ((match = oklchRegex.exec(content)) !== null) {
-        const [, name] = match;
-        // For preview, we'll just show a placeholder color
-        colors[name] = {
-          value: match[0],
-          hsl: `oklch(${match[2]} ${match[3]} ${match[4]})`,
-        };
-      }
+  const deleteTheme = (key: string, themeName: string) => {
+    const result = themeStorage.remove(key);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
     }
-    return colors;
+    setSavedThemes((prev) => prev.filter((item) => item.key !== key));
+    toast.success(`Theme "${themeName}" deleted!`);
   };
 
-  const deleteTheme = (name: string) => {
-    localStorage.removeItem(name);
-    setSavedThemes((prev) => {
-      const newThemes = { ...prev };
-      delete newThemes[name];
-      return newThemes;
-    });
-    toast.success(`Theme "${name.replace("theme-", "")}" deleted!`);
-  };
-
-  const copyTheme = (css: string, themeName: string) => {
-    navigator.clipboard.writeText(css);
-    toast.success(`"${themeName}" CSS copied to clipboard!`);
-  };
-
-  const applyTheme = (name: string, themeName: string) => {
-    const themeCSS = localStorage.getItem(name);
-    if (themeCSS) {
-      // Store the theme to be applied in the generator
-      localStorage.setItem("theme-to-apply", themeCSS);
-      toast.success(`Redirecting to apply "${themeName}"...`);
-      // Navigate to the theme generator
-      window.location.href = "/";
+  const copyTheme = async (record: StoredThemeRecord) => {
+    try {
+      const css = serializeThemeToCSS(record.theme);
+      await navigator.clipboard.writeText(css);
+      toast.success(`"${record.theme.name}" CSS copied to clipboard!`);
+    } catch {
+      toast.error("Failed to copy theme CSS to clipboard.");
     }
+  };
+
+  const applyTheme = (record: StoredThemeRecord) => {
+    const result = themeStorage.setPendingTheme(record.theme);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success(`Redirecting to apply "${record.theme.name}"...`);
+    router.push("/");
   };
 
   return (
@@ -114,8 +96,8 @@ const SavedThemesPage = () => {
               Saved Themes
             </h1>
             <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-              {Object.keys(savedThemes).length} theme
-              {Object.keys(savedThemes).length !== 1 ? "s" : ""} in your
+              {savedThemes.length} theme
+              {savedThemes.length !== 1 ? "s" : ""} in your
               collection
             </p>
           </div>
@@ -127,45 +109,45 @@ const SavedThemesPage = () => {
           </Button>
         </div>
 
-        {Object.keys(savedThemes).length > 0 ? (
+        {savedThemes.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-            {Object.entries(savedThemes).map(([name, css]) => {
-              const themeName = name.replace("theme-", "");
-              const colors = parseThemeColors(css);
+            {savedThemes.map((record) => {
+              const { key, theme } = record;
+              const colors = theme.light;
 
               const mainColors = [
-                { name: "Primary", color: colors.primary?.hsl || "#8b5cf6" },
+                { name: "Primary", color: toHslCssString(colors.primary, "#8b5cf6") },
                 {
                   name: "Secondary",
-                  color: colors.secondary?.hsl || "#06b6d4",
+                  color: toHslCssString(colors.secondary, "#06b6d4"),
                 },
-                { name: "Accent", color: colors.accent?.hsl || "#f59e0b" },
+                { name: "Accent", color: toHslCssString(colors.accent, "#f59e0b") },
                 {
                   name: "Background",
-                  color: colors.background?.hsl || "#ffffff",
+                  color: toHslCssString(colors.background, "#ffffff"),
                 },
                 {
                   name: "Foreground",
-                  color: colors.foreground?.hsl || "#000000",
+                  color: toHslCssString(colors.foreground, "#000000"),
                 },
                 {
                   name: "Destructive",
-                  color: colors.destructive?.hsl || "#ef4444",
+                  color: toHslCssString(colors.destructive, "#ef4444"),
                 },
               ];
 
-              const isOKLCH = css.includes("oklch(");
+              const isOKLCH = theme.format === "oklch";
 
               return (
                 <Card
-                  key={name}
+                  key={key}
                   className="group hover:shadow-xl transition-all duration-300 hover:scale-[1.02] flex flex-col overflow-hidden border-2"
                 >
                   <CardHeader className="space-y-2 pb-4">
                     <div className="flex items-start justify-between gap-2">
                       <CardTitle className="truncate text-lg font-semibold flex items-center gap-2">
                         <Palette className="h-4 w-4 flex-shrink-0 text-primary" />
-                        <span className="truncate">{themeName}</span>
+                        <span className="truncate">{theme.name}</span>
                       </CardTitle>
                       {isOKLCH && (
                         <Badge
@@ -235,7 +217,7 @@ const SavedThemesPage = () => {
                   <div className="bg-muted/50 p-3 border-t space-y-2">
                     <div className="flex gap-2">
                       <Button
-                        onClick={() => applyTheme(name, themeName)}
+                        onClick={() => applyTheme(record)}
                         className="flex-1 gap-2"
                         size="sm"
                       >
@@ -243,7 +225,7 @@ const SavedThemesPage = () => {
                         Apply Theme
                       </Button>
                       <Button
-                        onClick={() => copyTheme(css, themeName)}
+                        onClick={() => copyTheme(record)}
                         variant="secondary"
                         className="flex-1 gap-2"
                         size="sm"
@@ -267,7 +249,7 @@ const SavedThemesPage = () => {
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>
-                            Delete &quot;{themeName}&quot;?
+                            Delete &quot;{theme.name}&quot;?
                           </AlertDialogTitle>
                           <AlertDialogDescription>
                             This action cannot be undone. This will permanently
@@ -277,7 +259,7 @@ const SavedThemesPage = () => {
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
                           <AlertDialogAction
-                            onClick={() => deleteTheme(name)}
+                            onClick={() => deleteTheme(key, theme.name)}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           >
                             Delete

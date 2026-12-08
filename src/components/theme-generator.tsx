@@ -14,7 +14,15 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { convertColor, rgbToHSL, hslToOKLCH, oklchToCSS, oklchToHSL, parseOKLCH, parseToHSL } from "@/lib/color-utils";
+import {
+  convertColor,
+  defaults,
+  defaultsDark,
+  generateThemeColorsFromPrimary,
+  hexToHSL,
+  hslToOKLCH,
+  parseToHSL,
+} from "@/lib/color-utils";
 import {
   Dialog,
   DialogContent,
@@ -25,11 +33,11 @@ import { ColorControls } from "@/components/color-controls";
 import { Input } from "@/components/ui/input";
 import { useTheme } from "next-themes";
 import { Checkbox } from "@/components/ui/checkbox";
-import { hslToHex } from "@/lib/color-utils";
-import { defaults, defaultsDark } from "@/lib/color-utils";
 import { ColorConfig, ColorFormat } from "@/lib/types";
-import { generateThemeColorsFromPrimary } from "@/lib/color-utils";
-import { hexToHSL } from "@/lib/color-utils";
+import { createDefaultTheme } from "@/lib/theme-model";
+import { importThemeInput, serializeThemeToCSS } from "@/lib/theme-serialization";
+import { themeStorage } from "@/lib/theme-storage";
+import { DEFAULT_RADIUS, RADIUS_PRESETS } from "@/lib/theme-tokens";
 import TailwindColorPicker from "./tailwind-color-picker";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { KeyboardShortcut, getModifierKey } from "@/lib/keyboard-shortcuts";
@@ -58,7 +66,6 @@ export default function ThemeGenerator() {
     paste: false,
     save: false,
   });
-  const [savedThemes, setSavedThemes] = useState<Record<string, string>>({});
   const [themeInput, setThemeInput] = useState("");
   const [includeAlpha, setIncludeAlpha] = useState(false);
   const [colorFormat, setColorFormat] = useState<ColorFormat>("hsl");
@@ -110,29 +117,33 @@ export default function ThemeGenerator() {
   };
 
   useEffect(() => {
-    const themes = Object.keys(localStorage).reduce(
-      (acc, key) => {
-        if (key.startsWith("theme-")) {
-          acc[key] = localStorage.getItem(key) || "";
-        }
-        return acc;
-      },
-      {} as Record<string, string>,
-    );
-    setSavedThemes(themes);
-
-    // Check for theme to apply from /saved page
-    const themeToApply = localStorage.getItem("theme-to-apply");
-    if (themeToApply) {
-      localStorage.removeItem("theme-to-apply");
-      handlePasteTheme(themeToApply);
+    const pendingTheme = themeStorage.consumePendingTheme();
+    if (pendingTheme) {
+      setColorsLight(pendingTheme.light);
+      setColorsDark(pendingTheme.dark);
+      setSelectedRadius(pendingTheme.radius);
+      setColorFormat(pendingTheme.format);
+      setIncludeAlpha(pendingTheme.includeAlpha);
+      document.documentElement.style.setProperty("--radius", pendingTheme.radius);
+      updateCSSVariables(
+        activeMode === "light" ? pendingTheme.light : pendingTheme.dark,
+      );
+      setThemeHistory([{ light: pendingTheme.light, dark: pendingTheme.dark }]);
+      setHistoryIndex(0);
       toast.success("Theme applied from saved collection!");
     } else {
       // Load theme from URL if present (only on mount)
       const urlTheme = getThemeFromURL();
       if (urlTheme) {
+        const nextRadius = urlTheme.theme?.radius ?? DEFAULT_RADIUS;
+        const nextFormat = urlTheme.theme?.format ?? "hsl";
+        const nextIncludeAlpha = urlTheme.theme?.includeAlpha ?? false;
         setColorsLight(urlTheme.light);
         setColorsDark(urlTheme.dark);
+        setSelectedRadius(nextRadius);
+        setColorFormat(nextFormat);
+        setIncludeAlpha(nextIncludeAlpha);
+        document.documentElement.style.setProperty("--radius", nextRadius);
         const initialMode =
           activeMode === "light" ? urlTheme.light : urlTheme.dark;
         updateCSSVariables(initialMode);
@@ -154,238 +165,43 @@ export default function ThemeGenerator() {
   };
 
   const handlePasteTheme = (input?: string) => {
-    try {
-      const parsedColorsLight: Record<string, ColorConfig | string> = {};
-      const parsedColorsDark: Record<string, ColorConfig | string> = {};
-      const failedVariables: string[] = [];
-      const inputString = input || pasteInput;
+    const inputString = input ?? pasteInput;
+    const formatHint = input !== undefined ? "auto" : pasteInputFormat;
+    const result = importThemeInput(inputString, formatHint, {
+      defaultRadius: selectedRadius,
+    });
 
-      const variableRegex = /--([a-zA-Z0-9-]+):\s*([^;]+);/g;
+    if (!result.ok) {
+      toast.error(result.errors[0]?.message ?? "Failed to parse theme. Please check the format.");
+      return;
+    }
 
-      const lightSectionRegex = /:root\s*{([^}]*)}/s;
-      const darkSectionRegex = /\.dark\s*{([^}]*)}/s;
+    const { theme } = result;
+    addToHistory(theme.light, theme.dark);
+    setColorsLight(theme.light);
+    setColorsDark(theme.dark);
+    setSelectedRadius(theme.radius);
+    setColorFormat(theme.format);
+    setIncludeAlpha(theme.includeAlpha);
+    document.documentElement.style.setProperty("--radius", theme.radius);
+    updateCSSVariables(activeMode === "light" ? theme.light : theme.dark);
 
-      const lightSectionMatch = inputString.match(lightSectionRegex);
-      const darkSectionMatch = inputString.match(darkSectionRegex);
+    setDialogState((prev) => ({ ...prev, paste: false }));
+    setPasteInput("");
 
-      const isFullTheme = lightSectionMatch || darkSectionMatch;
-      
-      // If not a full theme AND format is "auto", that's an error
-      if (!isFullTheme && pasteInputFormat === "auto") {
-        toast.error("Please select a color format (HEX, RGB, HSL, or OKLCH) for single color input");
-        return;
-      }
-      
-      // If not a full theme, it's a single color - use the selected format
-      if (!isFullTheme) {
-        const trimmedInput = inputString.trim();
-        
-        const parsedColor = parseToHSL(trimmedInput, pasteInputFormat);
-        if (!parsedColor) {
-          toast.error(`Invalid ${pasteInputFormat.toUpperCase()} color format. Please check your input.`);
-          return;
-        }
-        
-        // Generate theme from this single color
-        const generatedColorsLight = generateThemeColorsFromPrimary(
-          parsedColor.hue,
-          parsedColor.saturation,
-          parsedColor.lightness,
-          false
-        );
-        const generatedColorsDark = generateThemeColorsFromPrimary(
-          parsedColor.hue,
-          parsedColor.saturation,
-          parsedColor.lightness,
-          true
-        );
-        
-        addToHistory(generatedColorsLight, generatedColorsDark);
-        setColorsLight(generatedColorsLight);
-        setColorsDark(generatedColorsDark);
-        updateCSSVariables(
-          activeMode === "light" ? generatedColorsLight : generatedColorsDark
-        );
-        setDialogState((prev) => ({ ...prev, paste: false }));
-        toast.success("Theme generated from color!");
-        return;
-      }
-
-      // For full CSS themes (pasteInputFormat === "auto"), parse variables with auto-detection
-      const parseColorValue = (value: string): ColorConfig | string | null => {
-        value = value.trim();
-        
-        // Check for radius values first (not colors)
-        const radiusRegex = /^([\d.]+)rem$/i;
-        const radiusMatch = value.match(radiusRegex);
-        if (radiusMatch) {
-          return `${parseFloat(radiusMatch[1])}rem`;
-        }
-        
-        // For CSS theme variables, use auto-detection (they typically have % signs)
-        const parsedColor = parseToHSL(value, "auto");
-        if (parsedColor) {
-          return parsedColor;
-        }
-        
-        return null;
-      };
-
-      const parseSection = (
-        section: string,
-        target: Record<string, ColorConfig | string>,
-      ) => {
-        let match;
-        while ((match = variableRegex.exec(section)) !== null) {
-          const [, name, value] = match;
-          const parsedValue = parseColorValue(value.trim());
-          if (parsedValue) {
-            target[name] = parsedValue;
-          } else {
-            failedVariables.push(name);
-          }
-        }
-      };
-
-      if (lightSectionMatch) {
-        parseSection(lightSectionMatch[1], parsedColorsLight);
-      }
-
-      if (darkSectionMatch) {
-        parseSection(darkSectionMatch[1], parsedColorsDark);
-      }
-
-      let baseHue: number | undefined;
-      let baseSaturation: number | undefined;
-      let baseLightness: number | undefined;
-
-      if (parsedColorsLight["primary"]) {
-        const primaryColor = parsedColorsLight["primary"] as ColorConfig;
-        baseHue = primaryColor.hue;
-        baseSaturation = primaryColor.saturation;
-        baseLightness = primaryColor.lightness;
-      } else if (parsedColorsDark["primary"]) {
-        const primaryColor = parsedColorsDark["primary"] as ColorConfig;
-        baseHue = primaryColor.hue;
-        baseSaturation = primaryColor.saturation;
-        baseLightness = primaryColor.lightness;
-      }
-
-      if (!baseHue) {
-        const parsedColor = parseColorValue(inputString);
-        if (parsedColor && typeof parsedColor !== "string") {
-          baseHue = parsedColor.hue;
-          baseSaturation = parsedColor.saturation;
-          baseLightness = parsedColor.lightness;
-        }
-      }
-
-      if (
-        baseHue !== undefined &&
-        baseSaturation !== undefined &&
-        baseLightness !== undefined
-      ) {
-        const generatedColorsLight = generateThemeColorsFromPrimary(
-          baseHue,
-          baseSaturation,
-          baseLightness,
-          false,
-        );
-        Object.keys(generatedColorsLight).forEach((key) => {
-          if (!parsedColorsLight[key]) {
-            parsedColorsLight[key] =
-              generatedColorsLight[key as keyof typeof generatedColorsLight];
-          }
-        });
-
-        const generatedColorsDark = generateThemeColorsFromPrimary(
-          baseHue,
-          baseSaturation,
-          baseLightness,
-          true,
-        );
-        Object.keys(generatedColorsDark).forEach((key) => {
-          if (!parsedColorsDark[key]) {
-            parsedColorsDark[key as keyof typeof generatedColorsDark] =
-              generatedColorsDark[key as keyof typeof generatedColorsDark];
-          }
-        });
-      }
-
-      if (
-        Object.keys(parsedColorsLight).length === 0 &&
-        Object.keys(parsedColorsDark).length === 0
-      ) {
-        toast.error("No valid colors found in the pasted theme.");
-      } else {
-        if (Object.keys(parsedColorsLight).length > 0) {
-          const finalColorsLight = { ...colorsLight, ...parsedColorsLight };
-          const filteredColorsLight = Object.fromEntries(
-            Object.entries(finalColorsLight).filter(
-              ([, value]) => typeof value !== "string",
-            ),
-          ) as Record<string, ColorConfig>;
-          setColorsLight(filteredColorsLight);
-          if (activeMode === "light") {
-            updateCSSVariables(finalColorsLight);
-          }
-        }
-
-        if (Object.keys(parsedColorsDark).length > 0) {
-          const finalColorsDark = { ...colorsDark, ...parsedColorsDark };
-          const filteredColorsDark = Object.fromEntries(
-            Object.entries(finalColorsDark).filter(
-              ([, value]) => typeof value !== "string",
-            ),
-          ) as Record<string, ColorConfig>;
-          setColorsDark(filteredColorsDark);
-          if (activeMode === "dark") {
-            updateCSSVariables(finalColorsDark);
-          }
-        }
-
-        // Add pasted theme to history
-        const finalLight =
-          Object.keys(parsedColorsLight).length > 0
-            ? (Object.fromEntries(
-                Object.entries({ ...colorsLight, ...parsedColorsLight }).filter(
-                  ([, value]) => typeof value !== "string",
-                ),
-              ) as Record<string, ColorConfig>)
-            : colorsLight;
-
-        const finalDark =
-          Object.keys(parsedColorsDark).length > 0
-            ? (Object.fromEntries(
-                Object.entries({ ...colorsDark, ...parsedColorsDark }).filter(
-                  ([, value]) => typeof value !== "string",
-                ),
-              ) as Record<string, ColorConfig>)
-            : colorsDark;
-
-        addToHistory(finalLight, finalDark);
-
-        if (failedVariables.length > 0) {
-          toast.error(
-            `Failed to parse the following variables: ${failedVariables.join(
-              ", ",
-            )}. Others were updated successfully.`,
-          );
-        } else {
-          toast.success("Theme updated successfully!");
-        }
-      }
-    } catch (error) {
-      console.error("Theme parsing error:", error);
-      toast.error("Failed to parse theme. Please check the format.");
-    } finally {
-      setDialogState((prev) => ({ ...prev, paste: false }));
-      setPasteInput("");
+    if (result.kind === "single-color") {
+      toast.success("Theme generated from color!");
+    } else if (result.warnings.length > 0) {
+      toast.success(
+        `Theme updated (${result.warnings.length} notice${result.warnings.length === 1 ? "" : "s"}).`,
+      );
+    } else {
+      toast.success("Theme updated successfully!");
     }
   };
 
-  const radiusValues = ["0", "0.3rem", "0.5rem", "0.75rem", "1rem"];
-  const [selectedRadius, setSelectedRadius] = useState<string>("0.5rem");
+  const radiusValues = [...RADIUS_PRESETS];
+  const [selectedRadius, setSelectedRadius] = useState<string>(DEFAULT_RADIUS);
 
   const handleRadiusChange = (radius: string) => {
     setSelectedRadius(radius);
@@ -480,27 +296,13 @@ export default function ThemeGenerator() {
   };
 
   const generateThemeCSS = (): string => {
-    const formatColor = (config: ColorConfig): string => {
-      if (colorFormat === 'oklch') {
-        const oklchColor = hslToOKLCH(config);
-        return oklchToCSS(oklchColor);
-      }
-      // Round HSL values to 1 decimal place for cleaner output
-      const h = Math.round(config.hue * 10) / 10;
-      const s = Math.round(config.saturation * 10) / 10;
-      const l = Math.round(config.lightness * 10) / 10;
-      return `${h} ${s}% ${l}%`;
-    };
-
-    const lightVariables = Object.entries(colorsLight)
-      .map(([name, config]) => `    --${name}: ${formatColor(config)};`)
-      .join("\n");
-
-    const darkVariables = Object.entries(colorsDark)
-      .map(([name, config]) => `    --${name}: ${formatColor(config)};`)
-      .join("\n");
-
-    return `:root {\n    --radius: ${selectedRadius};\n${lightVariables}\n  }\n\n  .dark {\n${darkVariables}\n  }`;
+    return serializeThemeToCSS({
+      light: colorsLight,
+      dark: colorsDark,
+      radius: selectedRadius,
+      format: colorFormat,
+      includeAlpha,
+    });
   };
 
   const actions = {
@@ -524,14 +326,35 @@ export default function ThemeGenerator() {
     },
 
     saveTheme: () => {
-      if (!themeInput.trim()) {
+      const cleanName = themeInput.trim();
+      if (!cleanName) {
         toast.error("Please enter a theme name");
         return;
       }
-      const css = generateThemeCSS();
-      const themeKey = `theme-${themeInput.trim()}`;
-      localStorage.setItem(themeKey, css);
-      setSavedThemes((prev) => ({ ...prev, [themeKey]: css }));
+
+      const theme = createDefaultTheme({
+        name: cleanName,
+        light: colorsLight,
+        dark: colorsDark,
+        radius: selectedRadius,
+        format: colorFormat,
+        includeAlpha,
+      });
+
+      let result = themeStorage.save(theme, { overwrite: false });
+      if (!result.ok && result.code === "COLLISION") {
+        const confirmed = window.confirm(
+          `A theme named "${cleanName}" already exists. Overwrite it?`,
+        );
+        if (!confirmed) return;
+        result = themeStorage.save(theme, { overwrite: true });
+      }
+
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+
       toast.success("Theme saved successfully!");
       setThemeInput("");
       setDialogState((prev) => ({ ...prev, save: false }));
@@ -870,6 +693,9 @@ export default function ThemeGenerator() {
                 <ShareThemeDialog
                   lightColors={colorsLight}
                   darkColors={colorsDark}
+                  radius={selectedRadius}
+                  colorFormat={colorFormat}
+                  includeAlpha={includeAlpha}
                 />
               </Suspense>
             </div>
