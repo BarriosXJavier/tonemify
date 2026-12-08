@@ -6,10 +6,14 @@ declare module "bun:test" {
   export function afterEach(fn: () => void | Promise<void>): void;
 
   interface Matchers<T> {
+    not: Matchers<T>;
     toBe(expected: T): void;
     toEqual(expected: unknown): void;
     toBeNull(): void;
     toBeDefined(): void;
+    toBeTruthy(): void;
+    toBeFalsy(): void;
+    toHaveLength(expected: number): void;
     toBeGreaterThan(expected: number): void;
     toBeLessThan(expected: number): void;
     toBeCloseTo(expected: number, numDigits?: number): void;
