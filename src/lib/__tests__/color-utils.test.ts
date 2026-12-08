@@ -5,6 +5,7 @@ import {
   defaultsDark,
   formatOKLCHForCSS,
   generateThemeColorsFromPrimary,
+  getReadableForeground,
   hexToHSL,
   hslToHex,
   hslToOKLCH,
@@ -31,6 +32,10 @@ describe("color-utils parsing and conversion", () => {
     const translucent = parseToHSL("#3b82f680", "hex");
     expect(translucent).toBeDefined();
     expect(translucent?.alpha).toBeCloseTo(128 / 255, 2);
+
+    const short = parseToHSL("#38f", "hex");
+    expect(short?.hue).toBeCloseTo(215, 0);
+    expect(parseToHSL("#12345", "hex")).toBeNull();
   });
 
   test("parses rgb, hsl, space-separated hsl, and oklch inputs", () => {
@@ -128,6 +133,41 @@ describe("color-utils parsing and conversion", () => {
     expect(light.primary.hue).toBe(210);
     expect(dark.primary.hue).toBe(210);
     expect(light.background.lightness).toBeGreaterThan(dark.background.lightness);
+  });
+
+  test("generates contrast-aware semantic foregrounds across extreme seeds", () => {
+    const seeds = [
+      { hue: 55, saturation: 95, lightness: 90 },
+      { hue: 220, saturation: 90, lightness: 12 },
+      { hue: 300, saturation: 8, lightness: 50 },
+    ];
+
+    for (const seed of seeds) {
+      for (const darkMode of [false, true]) {
+        const theme = generateThemeColorsFromPrimary(
+          seed.hue,
+          seed.saturation,
+          seed.lightness,
+          darkMode,
+        );
+        const pairs = [
+          ["background", "foreground"],
+          ["card", "card-foreground"],
+          ["popover", "popover-foreground"],
+          ["primary", "primary-foreground"],
+          ["secondary", "secondary-foreground"],
+          ["accent", "accent-foreground"],
+          ["destructive", "destructive-foreground"],
+        ] as const;
+
+        for (const [background, foreground] of pairs) {
+          expect(calculateContrastRatio(theme[background], theme[foreground])).toBeGreaterThan(4.49);
+        }
+      }
+    }
+
+    expect(getReadableForeground({ hue: 55, saturation: 95, lightness: 90 }).lightness).toBeLessThan(20);
+    expect(getReadableForeground({ hue: 220, saturation: 90, lightness: 12 }).lightness).toBeGreaterThan(90);
   });
 
   test("supports alpha-aware compositing and color-vision simulation", () => {

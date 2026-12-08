@@ -154,6 +154,10 @@ export default function ThemeGenerator() {
                 <ThemePreview
                   showPreview={showPreview}
                   onContinueEditing={closePreview}
+                  lightColors={state.light}
+                  darkColors={state.dark}
+                  activeMode={state.activeMode}
+                  radius={state.radius}
                 />
               </Suspense>
             </div>

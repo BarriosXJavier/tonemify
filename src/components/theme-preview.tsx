@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -55,6 +55,10 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
+import { Moon, Sun } from "lucide-react";
+import { defaults, defaultsDark } from "@/lib/color-utils";
+import { ThemeTokenValues } from "@/lib/theme-model";
+import { formatCSSVariableValue } from "@/features/theme-editor/lib/css-variables";
 import AppSidebar from "./sidebar";
 
 const sidebarItems = [
@@ -74,29 +78,89 @@ const projects = [
 interface ThemePreviewProps {
   showPreview?: boolean;
   onContinueEditing?: () => void;
+  lightColors?: ThemeTokenValues;
+  darkColors?: ThemeTokenValues;
+  activeMode?: "light" | "dark";
+  radius?: string;
 }
 
-const ThemePreview = memo(function ThemePreview({ showPreview = false, onContinueEditing }: ThemePreviewProps) {
+const ThemePreview = memo(function ThemePreview({
+  showPreview = false,
+  onContinueEditing,
+  lightColors = defaults,
+  darkColors = defaultsDark,
+  activeMode = "light",
+  radius = "0.5rem",
+}: ThemePreviewProps) {
   const [notifications, setNotifications] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
   const [date, setDate] = useState<Date | undefined>(new Date());
+  const [previewMode, setPreviewMode] = useState<"light" | "dark">(activeMode);
+
+  useEffect(() => {
+    setPreviewMode(activeMode);
+  }, [activeMode]);
+
+  const previewColors = previewMode === "light" ? lightColors : darkColors;
+  const previewStyle = {
+    "--radius": radius,
+    ...Object.fromEntries(
+      Object.entries(previewColors).map(([token, color]) => [
+        `--${token}`,
+        formatCSSVariableValue(color),
+      ]),
+    ),
+  } as React.CSSProperties;
 
   return (
     <div className="w-full space-y-4 mt-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground">Theme Preview</h2>
-        {showPreview && onContinueEditing && (
-          <Button 
-            onClick={onContinueEditing}
-            variant="default"
-            size="lg"
-            className="gap-2 w-full sm:w-auto"
-          >
-            Continue Editing
-          </Button>
-        )}
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground">Theme Preview</h2>
+          <p className="text-sm text-muted-foreground">Preview the same tokens in both color modes.</p>
+        </div>
+        <div className="flex w-full sm:w-auto items-center gap-2">
+          <div className="flex rounded-md border bg-muted/40 p-1" role="group" aria-label="Preview theme mode">
+            <Button
+              type="button"
+              size="sm"
+              variant={previewMode === "light" ? "secondary" : "ghost"}
+              className="h-8 gap-1.5 px-2.5"
+              aria-pressed={previewMode === "light"}
+              onClick={() => setPreviewMode("light")}
+            >
+              <Sun className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Light</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={previewMode === "dark" ? "secondary" : "ghost"}
+              className="h-8 gap-1.5 px-2.5"
+              aria-pressed={previewMode === "dark"}
+              onClick={() => setPreviewMode("dark")}
+            >
+              <Moon className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Dark</span>
+            </Button>
+          </div>
+          {showPreview && onContinueEditing && (
+            <Button
+              onClick={onContinueEditing}
+              variant="default"
+              size="lg"
+              className="gap-2 flex-1 sm:flex-none"
+            >
+              Continue Editing
+            </Button>
+          )}
+        </div>
       </div>
-      <div className="w-full border rounded-lg overflow-hidden relative">
+      <div
+        className="w-full border rounded-lg overflow-hidden relative bg-background text-foreground"
+        data-preview-mode={previewMode}
+        style={previewStyle}
+      >
         <SidebarProvider defaultOpen={true}>
           <div className="flex h-[600px] sm:h-[700px] lg:h-[800px] w-full relative">
           {/* Sidebar */}

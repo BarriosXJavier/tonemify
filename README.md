@@ -93,6 +93,18 @@ The editor currently supports HSL and OKLCH output, versioned theme JSON, CSS/JS
 
 The versioned theme contract is documented in [`docs/theme.schema.json`](docs/theme.schema.json). The CLI uses the same browser serialization and validation layer for `validate`, `import`, `export`, and `diff` commands.
 
+### How theme generation works
+
+Tonemify generates a semantic light/dark token set from one primary color:
+
+1. The input is normalized to a hue, saturation, and lightness seed. Hue wraps around the color wheel, while saturation and lightness are clamped to valid ranges.
+2. The primary token keeps the seed hue and saturation. Surface tokens—background, card, popover, muted, secondary, and accent—use quieter saturation and controlled lightness so the interface does not become a single loud color field.
+3. Status tokens use stable semantic hues: red for destructive, green for success, amber for warning, and blue for information. Chart tokens rotate around the seed hue to create a distinguishable series.
+4. Each foreground token is selected by comparing neutral black and white candidates against its background using relative luminance. This prevents hard-coded white text from becoming unreadable on light primary colors and works for both light and dark modes.
+5. Borders, inputs, rings, and sidebar tokens are derived from the same restrained surface scale. The result stays coherent while preserving the user’s chosen primary hue.
+
+The generator stores colors internally as HSL-compatible values and can serialize the resulting theme as HSL, OKLCH, CSS variables, JSON, Tailwind, or Style Dictionary output. Accessibility analysis runs separately and can report or suggest fixes for the generated semantic pairs; generation itself guarantees a readable neutral foreground for its core surface/status pairs rather than silently modifying the user’s seed color.
+
 ## Usage
 
 - **Creating a Theme**: Use the theme generator to create a new theme. Adjust the colors and settings as desired.

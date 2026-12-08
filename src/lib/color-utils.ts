@@ -2,7 +2,13 @@ import { ColorConfig, OKLCHConfig } from "./types";
 import { formatHsl, formatCss, oklch, hsl, formatHex } from "culori";
 
 export function hexToHSL(hex: string) {
-  hex = hex.replace("#", "");
+  hex = hex.trim().replace(/^#/, "");
+  if (hex.length === 3 || hex.length === 4) {
+    hex = hex
+      .split("")
+      .map((channel) => `${channel}${channel}`)
+      .join("");
+  }
 
   const hasAlpha = hex.length === 8;
   let alpha = 1;
@@ -162,7 +168,7 @@ export function parseToHSL(color: string, format: ColorInputFormat = "auto"): {
     /^(?:hsl|hsla)\(\s*([\d.-]+)(?:deg)?\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*(?:,\s*([\d.]+%?))?\s*\)$/i;
   const hslSpaceRegex =
     /^([\d.-]+)(?:deg)?\s+([\d.]+)%\s+([\d.]+)%\s*(?:\/\s*([\d.]+%?))?$/i;
-  const hexRegex = /^#?([a-fA-F0-9]{3,8})$/i;
+  const hexRegex = /^#?(?:[a-fA-F0-9]{3}|[a-fA-F0-9]{4}|[a-fA-F0-9]{6}|[a-fA-F0-9]{8})$/i;
   const rgbFunctionRegex =
     /^(?:rgb|rgba)\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+%?))?\s*\)$/i;
   const oklchFunctionRegex =
@@ -307,7 +313,7 @@ function parseWithFormat(color: string, format: ColorInputFormat): {
   
   switch (format) {
     case "hex": {
-      const hexRegex = /^#?([a-fA-F0-9]{3,8})$/i;
+      const hexRegex = /^#?(?:[a-fA-F0-9]{3}|[a-fA-F0-9]{4}|[a-fA-F0-9]{6}|[a-fA-F0-9]{8})$/i;
       if (color.match(hexRegex)) {
         const result = hexToHSL(color);
         return { ...result, alpha: result.alpha ?? 1 };
@@ -543,7 +549,39 @@ export const createColor = (
   alpha,
 });
 
-export const generateThemeColorsFromPrimary = (
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function relativeLuminance(color: ColorConfig): number {
+  const { r, g, b } = hslToRGB(color);
+  return [r, g, b].reduce((total, channel, index) => {
+    const normalized = channel / 255;
+    const linear = normalized <= 0.03928
+      ? normalized / 12.92
+      : ((normalized + 0.055) / 1.055) ** 2.4;
+    return total + linear * [0.2126, 0.7152, 0.0722][index];
+  }, 0);
+}
+
+function contrastRatio(first: ColorConfig, second: ColorConfig): number {
+  const firstLuminance = relativeLuminance(first);
+  const secondLuminance = relativeLuminance(second);
+  const lighter = Math.max(firstLuminance, secondLuminance);
+  const darker = Math.min(firstLuminance, secondLuminance);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/** Choose the more readable neutral foreground for a generated surface. */
+export function getReadableForeground(background: ColorConfig): ColorConfig {
+  const light = createColor(0, 0, 100);
+  const dark = createColor(0, 0, 0);
+  return contrastRatio(background, light) >= contrastRatio(background, dark)
+    ? light
+    : dark;
+}
+
+const generateLegacyThemeColorsFromPrimary = (
   baseHue: number,
   baseSaturation: number,
   baseLightness: number,
@@ -638,6 +676,80 @@ export const generateThemeColorsFromPrimary = (
     "sidebar-accent-foreground": createColor(normalizedHue, 5, isDarkMode ? 92 : 18),
     "sidebar-border": createColor(normalizedHue, 10, isDarkMode ? 22 : 88, isDarkMode ? 0.15 : 1),
     "sidebar-ring": createColor(normalizedHue, 20, isDarkMode ? 40 : 65),
+  };
+};
+
+/**
+ * Generate a semantic theme from one primary color.
+ *
+ * The seed controls hue, saturation, and primary lightness. Surfaces use a
+ * deliberately restrained version of that hue, while every foreground is
+ * selected by comparing neutral light and dark candidates for readable
+ * contrast. This keeps generated themes coherent across extreme seeds such
+ * as very light yellows and very dark blues.
+ */
+export const generateThemeColorsFromPrimary = (
+  baseHue: number,
+  baseSaturation: number,
+  baseLightness: number,
+  isDarkMode: boolean,
+) => {
+  const normalizedHue = ((baseHue % 360) + 360) % 360;
+  const saturation = clamp(baseSaturation, 0, 100);
+  const surfaceSaturation = clamp(saturation * 0.18, 4, 18);
+  const background = createColor(normalizedHue, surfaceSaturation, isDarkMode ? 8 : 97);
+  const card = createColor(normalizedHue, surfaceSaturation * 0.7, isDarkMode ? 11 : 99);
+  const popover = createColor(normalizedHue, surfaceSaturation * 0.55, isDarkMode ? 13 : 100);
+  const secondary = createColor(normalizedHue + 30, clamp(saturation * 0.3, 6, 28), isDarkMode ? 22 : 91);
+  const accent = createColor(normalizedHue - 30, clamp(saturation * 0.42, 8, 38), isDarkMode ? 25 : 89);
+  const muted = createColor(normalizedHue - 15, clamp(saturation * 0.2, 5, 18), isDarkMode ? 18 : 93);
+  const primary = createColor(normalizedHue, saturation, clamp(baseLightness, 25, 75));
+  const destructive = createColor(2, clamp(saturation + 10, 45, 90), isDarkMode ? 58 : 48);
+  const success = createColor(144, clamp(saturation * 0.75, 38, 72), isDarkMode ? 52 : 38);
+  const warning = createColor(38, clamp(saturation * 0.8, 45, 82), isDarkMode ? 58 : 45);
+  const info = createColor(205, clamp(saturation * 0.7, 38, 72), isDarkMode ? 58 : 42);
+  const sidebar = createColor(normalizedHue, clamp(surfaceSaturation * 0.8, 4, 14), isDarkMode ? 10 : 95);
+  const sidebarAccent = createColor(normalizedHue, clamp(surfaceSaturation, 4, 16), isDarkMode ? 20 : 91);
+
+  return {
+    background,
+    foreground: getReadableForeground(background),
+    border: createColor(normalizedHue, clamp(surfaceSaturation + 2, 8, 22), isDarkMode ? 26 : 82),
+    ring: primary,
+    input: createColor(normalizedHue, clamp(surfaceSaturation + 2, 8, 22), isDarkMode ? 22 : 84),
+    card,
+    "card-foreground": getReadableForeground(card),
+    popover,
+    "popover-foreground": getReadableForeground(popover),
+    primary,
+    "primary-foreground": getReadableForeground(primary),
+    secondary,
+    "secondary-foreground": getReadableForeground(secondary),
+    accent,
+    "accent-foreground": getReadableForeground(accent),
+    muted,
+    "muted-foreground": getReadableForeground(muted),
+    destructive,
+    "destructive-foreground": getReadableForeground(destructive),
+    success,
+    "success-foreground": getReadableForeground(success),
+    warning,
+    "warning-foreground": getReadableForeground(warning),
+    info,
+    "info-foreground": getReadableForeground(info),
+    "chart-1": createColor(normalizedHue, clamp(saturation, 45, 88), isDarkMode ? 62 : 48),
+    "chart-2": createColor(normalizedHue + 45, clamp(saturation * 0.9, 42, 82), isDarkMode ? 58 : 44),
+    "chart-3": createColor(normalizedHue + 120, clamp(saturation * 0.8, 38, 78), isDarkMode ? 60 : 46),
+    "chart-4": createColor(normalizedHue + 190, clamp(saturation * 0.85, 40, 80), isDarkMode ? 64 : 50),
+    "chart-5": createColor(normalizedHue + 285, clamp(saturation * 0.8, 38, 78), isDarkMode ? 62 : 48),
+    sidebar,
+    "sidebar-foreground": getReadableForeground(sidebar),
+    "sidebar-primary": primary,
+    "sidebar-primary-foreground": getReadableForeground(primary),
+    "sidebar-accent": sidebarAccent,
+    "sidebar-accent-foreground": getReadableForeground(sidebarAccent),
+    "sidebar-border": createColor(normalizedHue, clamp(surfaceSaturation, 4, 16), isDarkMode ? 24 : 84, isDarkMode ? 0.8 : 1),
+    "sidebar-ring": primary,
   };
 };
 

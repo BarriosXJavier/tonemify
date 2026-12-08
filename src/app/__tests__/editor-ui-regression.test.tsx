@@ -20,5 +20,7 @@ describe("decomposed editor UI regression contract", () => {
     expect(html).toContain("Component States");
     expect(html).toContain("Loading");
     expect(html).toContain("Form states");
+    expect(html).toContain("Preview theme mode");
+    expect(html).toContain("data-preview-mode=\"light\"");
   });
 });
