@@ -18,6 +18,7 @@ export default function ThemeGenerator() {
   const {
     state,
     currentColors,
+    isDirty,
     showPreview,
     importDialogOpen,
     setImportDialogOpen,
@@ -72,6 +73,7 @@ export default function ThemeGenerator() {
                 includeAlpha={state.includeAlpha}
                 historyIndex={state.historyIndex}
                 historyLength={state.history.length}
+                isDirty={isDirty}
                 onUndo={undo}
                 onRedo={redo}
                 onGenerateRandom={generateRandomTheme}

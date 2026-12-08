@@ -406,9 +406,20 @@ export function useThemeEditor() {
   const currentColors =
     state.activeMode === "light" ? state.light : state.dark;
 
+  const committedTheme = state.history[state.historyIndex];
+  const isDirty = committedTheme
+    ? !isHistoryEntryEqual(
+        committedTheme,
+        state.light,
+        state.dark,
+        state.radius,
+      )
+    : false;
+
   return {
     state,
     currentColors,
+    isDirty,
     showPreview,
     importDialogOpen,
     setImportDialogOpen,

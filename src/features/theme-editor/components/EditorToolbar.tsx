@@ -36,6 +36,7 @@ interface EditorToolbarProps {
   includeAlpha: boolean;
   historyIndex: number;
   historyLength: number;
+  isDirty: boolean;
   onUndo: () => void;
   onRedo: () => void;
   onGenerateRandom: () => void;
@@ -65,6 +66,7 @@ export const EditorToolbar = memo(function EditorToolbar({
   includeAlpha,
   historyIndex,
   historyLength,
+  isDirty,
   onUndo,
   onRedo,
   onGenerateRandom,
@@ -82,6 +84,18 @@ export const EditorToolbar = memo(function EditorToolbar({
 }: EditorToolbarProps) {
   return (
     <>
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs">
+        <span className="text-muted-foreground">
+          {isDirty ? "Unsaved changes" : "All changes saved locally"}
+        </span>
+        <span
+          className={isDirty ? "text-warning" : "text-success"}
+          aria-live="polite"
+        >
+          {isDirty ? "● Editing" : "● Ready"}
+        </span>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-3 items-stretch">
         <div className="flex flex-row gap-1.5 sm:gap-2 items-center justify-center border border-border rounded-lg p-1.5 sm:p-2 bg-muted/30 min-h-[60px]">
           <Button

@@ -1,9 +1,14 @@
 "use client";
 
-import React, { memo } from "react";
+import React, { memo, useMemo, useState } from "react";
 import { ArrowDown } from "lucide-react";
 import { ThemeTokenValues } from "@/lib/theme-model";
+import {
+  THEME_TOKEN_DEFINITIONS,
+  TOKEN_GROUP_DEFINITIONS,
+} from "@/lib/theme-tokens";
 import { ColorFormat } from "@/lib/types";
+import { Input } from "@/components/ui/input";
 import { ColorTokenCard } from "./ColorTokenCard";
 
 interface ColorTokenListProps {
@@ -19,6 +24,25 @@ export const ColorTokenList = memo(function ColorTokenList({
   includeAlpha,
   onSelectToken,
 }: ColorTokenListProps) {
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const groupedTokens = useMemo(() => {
+    const visibleDefinitions = THEME_TOKEN_DEFINITIONS.filter((definition) => {
+      const config = colors[definition.key];
+      if (!config) return false;
+      if (!normalizedQuery) return true;
+      return `${definition.label} ${definition.key} ${definition.description}`
+        .toLowerCase()
+        .includes(normalizedQuery);
+    });
+
+    return TOKEN_GROUP_DEFINITIONS.map((group) => ({
+      ...group,
+      tokens: visibleDefinitions.filter((definition) => definition.group === group.id),
+    })).filter((group) => group.tokens.length > 0);
+  }, [colors, normalizedQuery]);
+
   return (
     <>
       <div className="flex flex-col items-center space-y-2">
@@ -26,20 +50,57 @@ export const ColorTokenList = memo(function ColorTokenList({
         <ArrowDown className="animate-bounce" />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-        {Object.entries(colors).map(([name, config]) => (
-          <ColorTokenCard
-            key={name}
-            name={name}
-            hue={config.hue}
-            saturation={config.saturation}
-            lightness={config.lightness}
-            alpha={config.alpha ?? 1}
-            colorFormat={colorFormat}
-            includeAlpha={includeAlpha}
-            onSelect={onSelectToken}
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <label htmlFor="token-search" className="text-sm font-medium">
+            Find a token
+          </label>
+          <Input
+            id="token-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search by name or purpose..."
+            aria-describedby="token-search-help"
           />
-        ))}
+          <p id="token-search-help" className="text-xs text-muted-foreground">
+            Search semantic colors such as primary, background, or chart.
+          </p>
+        </div>
+
+        {groupedTokens.length > 0 ? (
+          groupedTokens.map((group) => (
+            <section key={group.id} aria-labelledby={`token-group-${group.id}`}>
+              <div className="mb-2">
+                <h2 id={`token-group-${group.id}`} className="text-sm font-semibold">
+                  {group.label}
+                </h2>
+                <p className="text-xs text-muted-foreground">{group.description}</p>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                {group.tokens.map((definition) => {
+                  const config = colors[definition.key];
+                  return (
+                    <ColorTokenCard
+                      key={definition.key}
+                      name={definition.key}
+                      hue={config.hue}
+                      saturation={config.saturation}
+                      lightness={config.lightness}
+                      alpha={config.alpha ?? 1}
+                      colorFormat={colorFormat}
+                      includeAlpha={includeAlpha}
+                      onSelect={onSelectToken}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        ) : (
+          <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            No tokens match “{query}”.
+          </p>
+        )}
       </div>
     </>
   );
