@@ -9,6 +9,10 @@ Tonemify is a web application designed to help users generate, prototype and man
 - **Responsive Design**: Works seamlessly on both desktop and mobile devices.
 - **Dark Mode Support**: Easily switch between light and dark themes.
 - **Clipboard Integration**: Copy your generated themes directly to your clipboard for easy use.
+- **Validated Imports**: Review parsed CSS, JSON, or single-color imports before applying them.
+- **Semantic Token Editing**: Search and edit grouped shadcn tokens with light/dark theme support.
+- **Accessibility Tools**: Contrast analysis with alpha compositing and color-vision simulation utilities.
+- **Tailwind Exports**: Generate Tailwind v3 configuration and Tailwind v4 `@theme` mappings.
 
 ## Technologies Used
 
@@ -72,6 +76,8 @@ npm test           # Run unit and route smoke tests via bun test
 npm run build      # Production Next.js build (system-first sans font stack)
 npm run validate   # Run typecheck, lint, test, and build in sequence
 ```
+
+The editor currently supports HSL and OKLCH output, versioned theme JSON, CSS import/export, local saved themes, shareable URLs, semantic token search, and review-before-apply imports. Tailwind v3 and v4 serializers are available in the theme serialization layer; UI export controls are planned in the roadmap.
 
 ## Usage
 
