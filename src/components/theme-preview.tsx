@@ -182,6 +182,53 @@ const ThemePreview = memo(function ThemePreview({ showPreview = false, onContinu
                   </AlertDescription>
                 </Alert>
 
+                {/* Component State Gallery */}
+                <Card className="flex-shrink-0">
+                  <CardHeader className="p-3 sm:p-4">
+                    <CardTitle className="text-sm sm:text-base">Component States</CardTitle>
+                    <CardDescription className="text-xs sm:text-sm">
+                      Common interactive, feedback, and loading states.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-4">
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">Actions</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm">Primary</Button>
+                        <Button size="sm" variant="secondary">Secondary</Button>
+                        <Button size="sm" variant="outline">Outline</Button>
+                        <Button size="sm" disabled>Disabled</Button>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">Form states</p>
+                      <Input placeholder="Default input" aria-label="Default input" />
+                      <Input value="Invalid value" readOnly aria-invalid="true" className="border-destructive" />
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">Feedback</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Badge>Success</Badge>
+                        <Badge variant="secondary">Pending</Badge>
+                        <Badge variant="destructive">Error</Badge>
+                      </div>
+                      <p className="rounded-md border border-destructive/50 bg-destructive/10 p-2 text-xs">
+                        Something needs attention.
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">Loading & empty</p>
+                      <div className="space-y-2 rounded-md border p-2">
+                        <div className="h-2 w-3/4 animate-pulse rounded bg-muted" />
+                        <div className="h-2 w-1/2 animate-pulse rounded bg-muted" />
+                      </div>
+                      <p className="rounded-md border border-dashed p-2 text-center text-xs text-muted-foreground">
+                        No results yet.
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+
                 {/* Main Content Grid */}
                 <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 overflow-auto">
                   {/* Left Column */}

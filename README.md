@@ -17,6 +17,7 @@ Tonemify is a web application designed to help users generate, prototype and man
 - **Accessibility Preview**: Simulate common color-vision deficiencies while reviewing contrast pairs.
 - **Multi-format Export**: Copy or download CSS, JSON, Tailwind v3, and Tailwind v4 theme output.
 - **Deterministic Diffs**: Compare theme tokens, formats, radius, and alpha settings with stable output.
+- **Component Gallery**: Preview common action, form, feedback, loading, empty, and disabled states.
 
 ## Technologies Used
 
@@ -84,7 +85,7 @@ npm run theme:cli -- export path/to/theme.css --format tailwind-v4
 npm run theme:cli -- diff before.json after.json
 ```
 
-The editor currently supports HSL and OKLCH output, versioned theme JSON, CSS import/export, local saved themes, shareable URLs, semantic token search, review-before-apply imports, accessibility checks with color-vision simulation, and multi-format export controls.
+The editor currently supports HSL and OKLCH output, versioned theme JSON, CSS import/export, local saved themes, shareable URLs, semantic token search, review-before-apply imports, accessibility checks with color-vision simulation, multi-format export controls, theme comparison, and a component-state gallery.
 
 The versioned theme contract is documented in [`docs/theme.schema.json`](docs/theme.schema.json). The CLI uses the same browser serialization and validation layer for `validate`, `import`, `export`, and `diff` commands.
 

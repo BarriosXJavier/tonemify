@@ -54,6 +54,7 @@ interface EditorToolbarProps {
   onCopyTheme: () => void;
   onOpenExport: () => void;
   onOpenAccessibility: () => void;
+  onOpenDiff: () => void;
   onSwitchMode: (mode: "light" | "dark") => void;
   onChangeFormat: (format: ColorFormat) => void;
   onChangeRadius: (radius: string) => void;
@@ -82,6 +83,7 @@ export const EditorToolbar = memo(function EditorToolbar({
   onCopyTheme,
   onOpenExport,
   onOpenAccessibility,
+  onOpenDiff,
   onSwitchMode,
   onChangeFormat,
   onChangeRadius,
@@ -290,6 +292,9 @@ export const EditorToolbar = memo(function EditorToolbar({
       <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 sm:gap-3">
         <Button variant="outline" onClick={onOpenAccessibility}>
           Accessibility
+        </Button>
+        <Button variant="outline" onClick={onOpenDiff}>
+          Compare
         </Button>
         <Button
           variant="outline"

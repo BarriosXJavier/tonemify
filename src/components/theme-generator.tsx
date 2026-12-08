@@ -3,6 +3,7 @@
 import React, { Suspense, lazy, useCallback } from "react";
 import { ColorTokenEditorDialog } from "@/features/theme-editor/components/ColorTokenEditorDialog";
 import { ExportThemeDialog } from "@/features/theme-editor/components/ExportThemeDialog";
+import { ThemeDiffDialog } from "@/features/theme-editor/components/ThemeDiffDialog";
 import { ColorTokenList } from "@/features/theme-editor/components/ColorTokenList";
 import { ConvertColorDialog } from "@/features/theme-editor/components/ConvertColorDialog";
 import { EditorToolbar } from "@/features/theme-editor/components/EditorToolbar";
@@ -33,11 +34,14 @@ export default function ThemeGenerator() {
     setExportDialogOpen,
     accessibilityDialogOpen,
     setAccessibilityDialogOpen,
+    diffDialogOpen,
+    setDiffDialogOpen,
     openImportDialog,
     openSaveDialog,
     openConvertDialog,
     openExportDialog,
     openAccessibilityDialog,
+    openDiffDialog,
     openPreview,
     closePreview,
     updateColor,
@@ -77,6 +81,14 @@ export default function ThemeGenerator() {
     format: state.colorFormat,
     includeAlpha: state.includeAlpha,
   });
+  const initialTheme = createDefaultTheme({
+    name: "Initial Theme",
+    light: state.history[0]?.light ?? state.light,
+    dark: state.history[0]?.dark ?? state.dark,
+    radius: state.history[0]?.radius ?? state.radius,
+    format: state.colorFormat,
+    includeAlpha: state.includeAlpha,
+  });
 
   return (
     <div className="font-mono">
@@ -106,6 +118,7 @@ export default function ThemeGenerator() {
                 onCopyTheme={copyThemeCSS}
                 onOpenExport={openExportDialog}
                 onOpenAccessibility={openAccessibilityDialog}
+                onOpenDiff={openDiffDialog}
                 onSwitchMode={switchMode}
                 onChangeFormat={setColorFormat}
                 onChangeRadius={setRadius}
@@ -164,6 +177,13 @@ export default function ThemeGenerator() {
         open={exportDialogOpen}
         onOpenChange={setExportDialogOpen}
         theme={exportTheme}
+      />
+
+      <ThemeDiffDialog
+        open={diffDialogOpen}
+        onOpenChange={setDiffDialogOpen}
+        before={initialTheme}
+        after={exportTheme}
       />
 
       <Suspense fallback={null}>

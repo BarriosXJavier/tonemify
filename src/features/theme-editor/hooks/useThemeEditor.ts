@@ -43,6 +43,7 @@ export function useThemeEditor() {
   const [convertDialogOpen, setConvertDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [accessibilityDialogOpen, setAccessibilityDialogOpen] = useState(false);
+  const [diffDialogOpen, setDiffDialogOpen] = useState(false);
 
   const schedulerRef = useRef<CSSVariableScheduler | null>(null);
 
@@ -405,6 +406,7 @@ export function useThemeEditor() {
     () => setAccessibilityDialogOpen(true),
     [],
   );
+  const openDiffDialog = useCallback(() => setDiffDialogOpen(true), []);
 
   const shortcuts = useMemo(
     () =>
@@ -452,11 +454,14 @@ export function useThemeEditor() {
     setExportDialogOpen,
     accessibilityDialogOpen,
     setAccessibilityDialogOpen,
+    diffDialogOpen,
+    setDiffDialogOpen,
     openImportDialog,
     openSaveDialog,
     openConvertDialog,
     openExportDialog,
     openAccessibilityDialog,
+    openDiffDialog,
     openPreview,
     closePreview,
     updateColor,
