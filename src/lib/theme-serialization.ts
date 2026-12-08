@@ -309,12 +309,19 @@ function stripCSSComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
-function extractCSSBlocks(css: string, selectorRegex: RegExp): string[] {
-  const blocks: string[] = [];
+function extractCSSBlocks(
+  css: string,
+  selectorRegex: RegExp,
+): Array<{ content: string; start: number }> {
+  const blocks: Array<{ content: string; start: number }> = [];
   let match: RegExpExecArray | null;
   while ((match = selectorRegex.exec(css)) !== null) {
     if (match[1]) {
-      blocks.push(match[1]);
+      const openingBrace = match[0].indexOf("{");
+      blocks.push({
+        content: match[1],
+        start: match.index + openingBrace + 1,
+      });
     }
   }
   return blocks;
@@ -371,6 +378,7 @@ export function parseThemeCSS(
 
   const parseBlockDeclarations = (
     blockContent: string,
+    blockStart: number,
     mode: "light" | "dark",
     target: ThemeTokenValues,
     unknownTarget: Record<string, string>,
@@ -381,6 +389,7 @@ export function parseThemeCSS(
     while ((match = declarationRegex.exec(blockContent)) !== null) {
       const name = match[1].trim();
       const rawValue = match[2].trim();
+      const line = cleaned.slice(0, blockStart + match.index).split("\n").length;
 
       if (name === "radius") {
         if (isValidRadius(rawValue)) {
@@ -391,7 +400,8 @@ export function parseThemeCSS(
             field: `${mode}.radius`,
             mode,
             token: "radius",
-            message: `Invalid "--radius" value "${rawValue}" in ${mode} block.`,
+            line,
+            message: `Line ${line}: invalid "--radius" value "${rawValue}" in ${mode} block.`,
           });
         }
         continue;
@@ -416,7 +426,8 @@ export function parseThemeCSS(
           field: `${mode}.${name}`,
           mode,
           token: name,
-          message: `Failed to parse "--${name}: ${rawValue}" in ${mode} block.`,
+          line,
+          message: `Line ${line}: failed to parse "--${name}: ${rawValue}" in ${mode} block.`,
         });
         continue;
       }
@@ -436,11 +447,11 @@ export function parseThemeCSS(
   };
 
   for (const block of lightBlocks) {
-    parseBlockDeclarations(block, "light", parsedLight, unknownLight);
+    parseBlockDeclarations(block.content, block.start, "light", parsedLight, unknownLight);
   }
 
   for (const block of darkBlocks) {
-    parseBlockDeclarations(block, "dark", parsedDark, unknownDark);
+    parseBlockDeclarations(block.content, block.start, "dark", parsedDark, unknownDark);
   }
 
   const parsedKnownCount =

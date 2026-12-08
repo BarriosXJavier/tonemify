@@ -147,6 +147,10 @@ describe("theme-serialization and model contracts", () => {
 
     const badToken = parseThemeCSS(`:root { --primary: not-a-color; }`);
     expect(badToken.ok).toBe(false);
+    if (!badToken.ok) {
+      expect(badToken.errors[0].line).toBe(1);
+      expect(badToken.errors[0].message).toContain("Line 1");
+    }
 
     const badJson = parseThemeJSON("{ invalid json");
     expect(badJson.ok).toBe(false);

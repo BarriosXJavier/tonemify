@@ -34,6 +34,7 @@ export interface ThemeValidationIssue {
   code: string;
   field: string;
   message: string;
+  line?: number;
   mode?: "light" | "dark";
   token?: string;
 }
