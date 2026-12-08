@@ -3,18 +3,10 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import Navbar from "@/components/navbar";
 import { Toaster } from "@/components/ui/sonner";
-import { Montserrat } from "next/font/google";
 import Footer from "@/components/footer";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AnimatedBackground } from "@/components/animated-background";
-
-const montserrat = Montserrat({
-  weight: ["300", "400", "500", "700"],
-  subsets: ["latin"],
-  display: "swap",
-  fallback: ["Arial", "sans-serif"],
-});
 
 export const metadata: Metadata = {
   title: "Tonemify",
@@ -28,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning={true} className="antialiased">
-      <body className={`${montserrat.className} bg-background min-h-screen flex flex-col relative`}>
+      <body className="font-sans bg-background min-h-screen flex flex-col relative">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
