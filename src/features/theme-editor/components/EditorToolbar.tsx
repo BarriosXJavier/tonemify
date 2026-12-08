@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Clipboard,
   Copy,
+  Download,
   Moon,
   RefreshCcw,
   Save,
@@ -51,6 +52,8 @@ interface EditorToolbarProps {
   onOpenConvert: () => void;
   onOpenSave: () => void;
   onCopyTheme: () => void;
+  onOpenExport: () => void;
+  onOpenAccessibility: () => void;
   onSwitchMode: (mode: "light" | "dark") => void;
   onChangeFormat: (format: ColorFormat) => void;
   onChangeRadius: (radius: string) => void;
@@ -77,6 +80,8 @@ export const EditorToolbar = memo(function EditorToolbar({
   onOpenConvert,
   onOpenSave,
   onCopyTheme,
+  onOpenExport,
+  onOpenAccessibility,
   onSwitchMode,
   onChangeFormat,
   onChangeRadius,
@@ -197,6 +202,15 @@ export const EditorToolbar = memo(function EditorToolbar({
           <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
           <span className="truncate">Copy theme</span>
         </Button>
+        <Button
+          variant="outline"
+          onClick={onOpenExport}
+          className="flex items-center justify-center gap-1.5 sm:gap-2 h-11 sm:h-12 text-xs sm:text-sm px-2 sm:px-4"
+          title="Export Theme"
+        >
+          <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
+          <span className="truncate">Export theme</span>
+        </Button>
       </div>
 
       {/* Mode & Radius Controls */}
@@ -274,6 +288,9 @@ export const EditorToolbar = memo(function EditorToolbar({
       </div>
 
       <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 sm:gap-3">
+        <Button variant="outline" onClick={onOpenAccessibility}>
+          Accessibility
+        </Button>
         <Button
           variant="outline"
           asChild

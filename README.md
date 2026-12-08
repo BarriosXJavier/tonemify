@@ -13,6 +13,8 @@ Tonemify is a web application designed to help users generate, prototype and man
 - **Semantic Token Editing**: Search and edit grouped shadcn tokens with light/dark theme support.
 - **Accessibility Tools**: Contrast analysis with alpha compositing and color-vision simulation utilities.
 - **Tailwind Exports**: Generate Tailwind v3 configuration and Tailwind v4 `@theme` mappings.
+- **Accessibility Preview**: Simulate common color-vision deficiencies while reviewing contrast pairs.
+- **Multi-format Export**: Copy or download CSS, JSON, Tailwind v3, and Tailwind v4 theme output.
 
 ## Technologies Used
 
@@ -77,7 +79,7 @@ npm run build      # Production Next.js build (system-first sans font stack)
 npm run validate   # Run typecheck, lint, test, and build in sequence
 ```
 
-The editor currently supports HSL and OKLCH output, versioned theme JSON, CSS import/export, local saved themes, shareable URLs, semantic token search, and review-before-apply imports. Tailwind v3 and v4 serializers are available in the theme serialization layer; UI export controls are planned in the roadmap.
+The editor currently supports HSL and OKLCH output, versioned theme JSON, CSS import/export, local saved themes, shareable URLs, semantic token search, review-before-apply imports, accessibility checks with color-vision simulation, and multi-format export controls.
 
 ## Usage
 

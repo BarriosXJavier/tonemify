@@ -17,7 +17,9 @@ import { Eye, CheckCircle2, AlertCircle, XCircle } from "lucide-react";
 import { 
   generateAccessibilityReport, 
   getColorPairName,
-  ContrastResult 
+  ContrastResult,
+  ColorVisionDeficiency,
+  simulateColorVision,
 } from "@/lib/accessibility";
 import { Progress } from "@/components/ui/progress";
 
@@ -25,17 +27,25 @@ interface AccessibilityCheckerProps {
   lightColors: Record<string, ColorConfig>;
   darkColors: Record<string, ColorConfig>;
   activeMode: "light" | "dark";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export default function AccessibilityChecker({
   lightColors,
   darkColors,
   activeMode,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: AccessibilityCheckerProps) {
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = controlledOnOpenChange ?? setUncontrolledOpen;
 
   const currentColors = activeMode === "light" ? lightColors : darkColors;
   const report = generateAccessibilityReport(currentColors);
+  const [visionMode, setVisionMode] = useState<ColorVisionDeficiency | "normal">("normal");
+  const previewTokens = ["background", "foreground", "primary", "secondary", "accent"];
 
   const getScoreColor = (score: string) => {
     switch (score) {
@@ -149,12 +159,14 @@ export default function AccessibilityChecker({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" className="flex items-center gap-2">
-          <Eye className="w-4 h-4" />
-          <span>Accessibility</span>
-        </Button>
-      </DialogTrigger>
+      {controlledOpen === undefined && (
+        <DialogTrigger asChild>
+          <Button variant="outline" className="flex items-center gap-2">
+            <Eye className="w-4 h-4" />
+            <span>Accessibility</span>
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Accessibility Report</DialogTitle>
@@ -199,6 +211,53 @@ export default function AccessibilityChecker({
               <li>• <strong>AAA Normal Text:</strong> 7:1 minimum contrast ratio</li>
               <li>• <strong>AAA Large Text:</strong> 4.5:1 minimum contrast ratio</li>
             </ul>
+          </div>
+
+          <div className="rounded-lg border p-4 space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="text-sm font-medium">Color-vision preview</h3>
+                <p className="text-xs text-muted-foreground">
+                  Check whether key semantic colors remain distinguishable.
+                </p>
+              </div>
+              <select
+                aria-label="Color-vision simulation"
+                value={visionMode}
+                onChange={(event) =>
+                  setVisionMode(event.target.value as ColorVisionDeficiency | "normal")
+                }
+                className="rounded-md border border-input bg-background p-2 text-sm"
+              >
+                <option value="normal">Normal vision</option>
+                <option value="protanopia">Protanopia</option>
+                <option value="deuteranopia">Deuteranopia</option>
+                <option value="tritanopia">Tritanopia</option>
+                <option value="achromatopsia">Achromatopsia</option>
+              </select>
+            </div>
+            <div className="grid grid-cols-5 gap-2">
+              {previewTokens.map((token) => {
+                const color = currentColors[token];
+                const preview =
+                  visionMode === "normal"
+                    ? color
+                    : simulateColorVision(color, visionMode);
+                return (
+                  <div key={token} className="space-y-1 text-center">
+                    <div
+                      className="h-10 rounded border"
+                      style={{
+                        backgroundColor: `hsl(${preview.hue}, ${preview.saturation}%, ${preview.lightness}% / ${preview.alpha ?? 1})`,
+                      }}
+                    />
+                    <span className="block truncate text-[10px] text-muted-foreground">
+                      {token}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           {/* Contrast Checks */}

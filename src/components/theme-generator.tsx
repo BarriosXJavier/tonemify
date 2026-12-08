@@ -2,6 +2,7 @@
 
 import React, { Suspense, lazy, useCallback } from "react";
 import { ColorTokenEditorDialog } from "@/features/theme-editor/components/ColorTokenEditorDialog";
+import { ExportThemeDialog } from "@/features/theme-editor/components/ExportThemeDialog";
 import { ColorTokenList } from "@/features/theme-editor/components/ColorTokenList";
 import { ConvertColorDialog } from "@/features/theme-editor/components/ConvertColorDialog";
 import { EditorToolbar } from "@/features/theme-editor/components/EditorToolbar";
@@ -9,10 +10,12 @@ import { ImportThemeDialog } from "@/features/theme-editor/components/ImportThem
 import { RecentHistoryStrip } from "@/features/theme-editor/components/RecentHistoryStrip";
 import { SaveThemeDialog } from "@/features/theme-editor/components/SaveThemeDialog";
 import { useThemeEditor } from "@/features/theme-editor/hooks/useThemeEditor";
+import { createDefaultTheme } from "@/lib/theme-model";
 
 const ThemePreview = lazy(() =>
   import("@/components/theme-preview").then((mod) => ({ default: mod.default })),
 );
+const AccessibilityChecker = lazy(() => import("@/components/accessibility-checker"));
 
 export default function ThemeGenerator() {
   const {
@@ -26,9 +29,15 @@ export default function ThemeGenerator() {
     setSaveDialogOpen,
     convertDialogOpen,
     setConvertDialogOpen,
+    exportDialogOpen,
+    setExportDialogOpen,
+    accessibilityDialogOpen,
+    setAccessibilityDialogOpen,
     openImportDialog,
     openSaveDialog,
     openConvertDialog,
+    openExportDialog,
+    openAccessibilityDialog,
     openPreview,
     closePreview,
     updateColor,
@@ -59,6 +68,15 @@ export default function ThemeGenerator() {
   const activeTokenColor =
     state.activeToken !== null ? currentColors[state.activeToken] ?? null : null;
 
+  const exportTheme = createDefaultTheme({
+    name: "Tonemify Theme",
+    light: state.light,
+    dark: state.dark,
+    radius: state.radius,
+    format: state.colorFormat,
+    includeAlpha: state.includeAlpha,
+  });
+
   return (
     <div className="font-mono">
       <div>
@@ -85,6 +103,8 @@ export default function ThemeGenerator() {
                 onOpenConvert={openConvertDialog}
                 onOpenSave={openSaveDialog}
                 onCopyTheme={copyThemeCSS}
+                onOpenExport={openExportDialog}
+                onOpenAccessibility={openAccessibilityDialog}
                 onSwitchMode={switchMode}
                 onChangeFormat={setColorFormat}
                 onChangeRadius={setRadius}
@@ -138,6 +158,22 @@ export default function ThemeGenerator() {
         open={convertDialogOpen}
         onOpenChange={setConvertDialogOpen}
       />
+
+      <ExportThemeDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        theme={exportTheme}
+      />
+
+      <Suspense fallback={null}>
+        <AccessibilityChecker
+          lightColors={state.light}
+          darkColors={state.dark}
+          activeMode={state.activeMode}
+          open={accessibilityDialogOpen}
+          onOpenChange={setAccessibilityDialogOpen}
+        />
+      </Suspense>
 
       <SaveThemeDialog
         open={saveDialogOpen}

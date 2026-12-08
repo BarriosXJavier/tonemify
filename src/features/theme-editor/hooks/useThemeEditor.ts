@@ -41,6 +41,8 @@ export function useThemeEditor() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [convertDialogOpen, setConvertDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [accessibilityDialogOpen, setAccessibilityDialogOpen] = useState(false);
 
   const schedulerRef = useRef<CSSVariableScheduler | null>(null);
 
@@ -389,6 +391,11 @@ export function useThemeEditor() {
   const openImportDialog = useCallback(() => setImportDialogOpen(true), []);
   const openSaveDialog = useCallback(() => setSaveDialogOpen(true), []);
   const openConvertDialog = useCallback(() => setConvertDialogOpen(true), []);
+  const openExportDialog = useCallback(() => setExportDialogOpen(true), []);
+  const openAccessibilityDialog = useCallback(
+    () => setAccessibilityDialogOpen(true),
+    [],
+  );
 
   const shortcuts = useMemo(
     () =>
@@ -432,9 +439,15 @@ export function useThemeEditor() {
     setSaveDialogOpen,
     convertDialogOpen,
     setConvertDialogOpen,
+    exportDialogOpen,
+    setExportDialogOpen,
+    accessibilityDialogOpen,
+    setAccessibilityDialogOpen,
     openImportDialog,
     openSaveDialog,
     openConvertDialog,
+    openExportDialog,
+    openAccessibilityDialog,
     openPreview,
     closePreview,
     updateColor,
