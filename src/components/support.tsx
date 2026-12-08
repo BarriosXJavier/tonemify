@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,11 +14,11 @@ import Image from "next/image";
 import { toast } from "sonner";
 
 export default function SupportDropdown() {
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
+  const isClient = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   const handleCopyPaypal = () => {
     navigator.clipboard.writeText("muriithid05@gmail.com");

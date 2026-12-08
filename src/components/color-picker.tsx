@@ -19,6 +19,8 @@ export function ColorPicker({ color, onChange, className }: ColorPickerProps) {
 
   useEffect(() => {
     const newDisplayColor = color.length === 9 ? color.slice(0, 7) : color;
+    // This local draft must follow external color changes after a parent update.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setInputColor(newDisplayColor);
   }, [color]);
 

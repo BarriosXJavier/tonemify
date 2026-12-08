@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -76,7 +76,7 @@ interface ThemePreviewProps {
   onContinueEditing?: () => void;
 }
 
-export default function ThemePreview({ showPreview = false, onContinueEditing }: ThemePreviewProps) {
+const ThemePreview = memo(function ThemePreview({ showPreview = false, onContinueEditing }: ThemePreviewProps) {
   const [notifications, setNotifications] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -367,4 +367,6 @@ export default function ThemePreview({ showPreview = false, onContinueEditing }:
       </div>
     </div>
   );
-}
+});
+
+export default ThemePreview;

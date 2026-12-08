@@ -2,37 +2,33 @@ import React, { memo } from "react";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { ColorPicker } from "@/components/color-picker";
-import { hslToHex } from "@/lib/color-utils";
-import { hexToHSL } from "@/lib/color-utils";
-
-interface ColorConfig {
-  hue: number;
-  saturation: number;
-  lightness: number;
-  alpha: number;
-}
+import { hexToHSL, hslToHex } from "@/lib/color-utils";
+import { ColorConfig } from "@/lib/types";
 
 interface ColorControlsProps {
   color: ColorConfig;
   onChange: (property: keyof ColorConfig, value: number) => void;
   onHexChange: (hex: string) => void;
+  onCommit?: () => void;
 }
 
 export const ColorControls = memo(function ColorControls({
   color,
   onChange,
   onHexChange,
+  onCommit,
 }: ColorControlsProps) {
+  const alpha = Math.max(0, Math.min(1, color.alpha ?? 1));
+  const opacityPercent = Math.round(alpha * 1000) / 10;
+
   const currentColorHex = hslToHex(
     color.hue,
     color.saturation,
     color.lightness,
-    (100 - color.alpha) / 100
+    alpha,
   );
 
-  const currentColor = `hsla(${color.hue}, ${color.saturation}%, ${
-    color.lightness
-  }%, ${(100 - color.alpha) / 100})`;
+  const currentColor = `hsla(${color.hue}, ${color.saturation}%, ${color.lightness}%, ${alpha})`;
 
   const getHueGradient = () => {
     const stops: string[] = [];
@@ -60,8 +56,9 @@ export const ColorControls = memo(function ColorControls({
                 onChange("hue", hsl.hue);
                 onChange("saturation", hsl.saturation);
                 onChange("lightness", hsl.lightness);
-                onChange("alpha", 100 - hsl.alpha * 100);
+                onChange("alpha", hsl.alpha);
                 onHexChange(hex);
+                onCommit?.();
               }}
             />
           </div>
@@ -81,17 +78,21 @@ export const ColorControls = memo(function ColorControls({
               max={360}
               step={1}
               onValueChange={([value]) => {
-                const clampedValue = Math.max(0, Math.min(360, Math.round(value * 10) / 10));
+                const clampedValue = Math.max(
+                  0,
+                  Math.min(360, Math.round(value * 10) / 10),
+                );
                 onChange("hue", clampedValue);
                 onHexChange(
                   hslToHex(
                     clampedValue,
                     color.saturation,
                     color.lightness,
-                    (100 - color.alpha) / 100
-                  )
+                    alpha,
+                  ),
                 );
               }}
+              onValueCommit={() => onCommit?.()}
               className="h-2 w-full rounded-full"
               style={{
                 background: `linear-gradient(to right, ${getHueGradient()})`,
@@ -112,17 +113,16 @@ export const ColorControls = memo(function ColorControls({
               max={100}
               step={1}
               onValueChange={([value]) => {
-                const clampedValue = Math.max(0, Math.min(100, Math.round(value * 10) / 10));
+                const clampedValue = Math.max(
+                  0,
+                  Math.min(100, Math.round(value * 10) / 10),
+                );
                 onChange("saturation", clampedValue);
                 onHexChange(
-                  hslToHex(
-                    color.hue,
-                    clampedValue,
-                    color.lightness,
-                    (100 - color.alpha) / 100
-                  )
+                  hslToHex(color.hue, clampedValue, color.lightness, alpha),
                 );
               }}
+              onValueCommit={() => onCommit?.()}
               className="h-2 w-full rounded-full"
               style={{
                 background: `linear-gradient(to right, 
@@ -146,17 +146,16 @@ export const ColorControls = memo(function ColorControls({
               max={100}
               step={1}
               onValueChange={([value]) => {
-                const clampedValue = Math.max(0, Math.min(100, Math.round(value * 10) / 10));
+                const clampedValue = Math.max(
+                  0,
+                  Math.min(100, Math.round(value * 10) / 10),
+                );
                 onChange("lightness", clampedValue);
                 onHexChange(
-                  hslToHex(
-                    color.hue,
-                    color.saturation,
-                    clampedValue,
-                    (100 - color.alpha) / 100
-                  )
+                  hslToHex(color.hue, color.saturation, clampedValue, alpha),
                 );
               }}
+              onValueCommit={() => onCommit?.()}
               className="h-2 w-full rounded-full"
               style={{
                 background: `linear-gradient(to right, 
@@ -171,26 +170,31 @@ export const ColorControls = memo(function ColorControls({
             <div className="flex items-center justify-between">
               <Label className="text-sm font-medium">Opacity</Label>
               <span className="text-xs text-muted-foreground">
-                {Math.round((100 - color.alpha) * 10) / 10}%
+                {opacityPercent}%
               </span>
             </div>
             <Slider
-              value={[100 - color.alpha]}
+              value={[opacityPercent]}
               min={0}
               max={100}
               step={1}
               onValueChange={([value]) => {
-                const clampedValue = Math.max(0, Math.min(100, Math.round(value * 10) / 10));
-                onChange("alpha", 100 - clampedValue);
+                const clampedPercent = Math.max(
+                  0,
+                  Math.min(100, Math.round(value * 10) / 10),
+                );
+                const nextAlpha = clampedPercent / 100;
+                onChange("alpha", nextAlpha);
                 onHexChange(
                   hslToHex(
                     color.hue,
                     color.saturation,
                     color.lightness,
-                    clampedValue / 100
-                  )
+                    nextAlpha,
+                  ),
                 );
               }}
+              onValueCommit={() => onCommit?.()}
               className="h-2 w-full rounded-full"
               style={{
                 background: `linear-gradient(to right,
