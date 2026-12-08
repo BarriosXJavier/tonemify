@@ -23,8 +23,9 @@ To get a local copy up and running, follow these steps:
 
 ### Prerequisites
 
-- Node.js (version 14 or higher)
-- npm or yarn
+- Node.js (version 20 or higher)
+- npm (or Bun)
+- [Bun](https://bun.sh/) (used to execute the test suite via `npm test`)
 
 ### Installation
 
@@ -59,6 +60,18 @@ To get a local copy up and running, follow these steps:
    ```
 
 5. Open your browser and go to `http://localhost:3000`.
+
+### Scripts & Verification
+
+Run the baseline validation checks locally (no network access required, including production builds):
+
+```bash
+npm run typecheck  # TypeScript check (tsc --noEmit)
+npm run lint       # ESLint flat config check
+npm test           # Run unit and route smoke tests via bun test
+npm run build      # Production Next.js build (system-first sans font stack)
+npm run validate   # Run typecheck, lint, test, and build in sequence
+```
 
 ## Usage
 
