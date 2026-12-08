@@ -15,6 +15,7 @@ Tonemify is a web application designed to help users generate, prototype and man
 - **Tailwind Exports**: Generate Tailwind v3 configuration and Tailwind v4 `@theme` mappings.
 - **Accessibility Preview**: Simulate common color-vision deficiencies while reviewing contrast pairs.
 - **Multi-format Export**: Copy or download CSS, JSON, Tailwind v3, and Tailwind v4 theme output.
+- **Deterministic Diffs**: Compare theme tokens, formats, radius, and alpha settings with stable output.
 
 ## Technologies Used
 

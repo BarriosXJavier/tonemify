@@ -16,6 +16,7 @@ import {
   serializeThemeToTailwindV4,
 } from "@/lib/theme-serialization";
 import { RADIUS_PRESETS } from "@/lib/theme-tokens";
+import { diffThemes, formatThemeDiff } from "@/lib/theme-diff";
 
 describe("theme-serialization and model contracts", () => {
   test("round-trips HSL CSS including radius and alpha", () => {
@@ -208,5 +209,26 @@ describe("theme-serialization and model contracts", () => {
     expect(serializeThemeToTailwindV3(oklchTheme)).toContain(
       '"primary": "var(--primary)"',
     );
+  });
+
+  test("creates deterministic theme diffs", () => {
+    const before = createDefaultTheme({ name: "Before", radius: "0.5rem" });
+    const after = createDefaultTheme({ name: "After", radius: "1rem", format: "oklch" });
+    after.light.primary = { ...after.light.primary, hue: 240, alpha: 0.5 };
+    after.dark["muted-foreground"] = {
+      ...after.dark["muted-foreground"],
+      lightness: 72,
+    };
+
+    const diff = diffThemes(before, after);
+    expect(diff.map((entry) => entry.path)).toEqual([
+      "dark.muted-foreground.lightness",
+      "format",
+      "light.primary.alpha",
+      "light.primary.hue",
+      "radius",
+    ]);
+    expect(formatThemeDiff(diff)).toContain("light.primary.hue:");
+    expect(formatThemeDiff([])).toBe("No theme changes.");
   });
 });
