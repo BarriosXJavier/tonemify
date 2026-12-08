@@ -4,6 +4,8 @@ import { Slider } from "@/components/ui/slider";
 import { ColorPicker } from "@/components/color-picker";
 import { hexToHSL, hslToHex } from "@/lib/color-utils";
 import { ColorConfig } from "@/lib/types";
+import { sampleBrowserColor } from "@/lib/browser-sampling";
+import { Button } from "@/components/ui/button";
 
 interface ColorControlsProps {
   color: ColorConfig;
@@ -30,6 +32,22 @@ export const ColorControls = memo(function ColorControls({
 
   const currentColor = `hsla(${color.hue}, ${color.saturation}%, ${color.lightness}%, ${alpha})`;
 
+  const sampleFromScreen = async () => {
+    try {
+      const sampled = await sampleBrowserColor();
+      if (sampled) {
+        onChange("hue", sampled.hue);
+        onChange("saturation", sampled.saturation);
+        onChange("lightness", sampled.lightness);
+        onChange("alpha", sampled.alpha ?? 1);
+        onHexChange(hslToHex(sampled.hue, sampled.saturation, sampled.lightness, sampled.alpha ?? 1));
+        onCommit?.();
+      }
+    } catch {
+      // User cancellation and unsupported browsers are non-fatal.
+    }
+  };
+
   const getHueGradient = () => {
     const stops: string[] = [];
     for (let i = 0; i <= 360; i += 60) {
@@ -39,7 +57,7 @@ export const ColorControls = memo(function ColorControls({
   };
 
   return (
-    <div className="flex h-full w-full items-center justify-center p-4 max-md:w-3/4 overflow-auto">
+    <div className="flex h-full w-full items-center justify-center overflow-auto p-1 sm:p-4">
       <div className="w-full max-w-md space-y-6 rounded-lg">
         <div className="space-y-4">
           <div
@@ -61,6 +79,9 @@ export const ColorControls = memo(function ColorControls({
                 onCommit?.();
               }}
             />
+            <Button type="button" variant="outline" className="w-full" onClick={sampleFromScreen}>
+              Sample color from screen
+            </Button>
           </div>
         </div>
 

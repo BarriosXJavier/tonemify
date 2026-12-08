@@ -16,6 +16,9 @@ Tonemify is a web application designed to help users generate, prototype and man
 - **Tailwind Exports**: Generate Tailwind v3 configuration and Tailwind v4 `@theme` mappings.
 - **Accessibility Preview**: Simulate common color-vision deficiencies while reviewing contrast pairs.
 - **Multi-format Export**: Copy or download CSS, JSON, Tailwind v3, and Tailwind v4 theme output.
+- **Design-token Export**: Export Style Dictionary-compatible token JSON for downstream tooling.
+- **Versioned Sharing**: Share read-only `/share` pages with a duplicate-and-edit workflow.
+- **Repository and Browser Integrations**: Load public CSS/JSON URLs, sample colors with the browser EyeDropper API where available, and register optional theme plugins through typed adapters.
 - **Deterministic Diffs**: Compare theme tokens, formats, radius, and alpha settings with stable output.
 - **Component Gallery**: Preview common action, form, feedback, loading, empty, and disabled states.
 
@@ -78,6 +81,7 @@ Run the baseline validation checks locally (no network access required, includin
 npm run typecheck  # TypeScript check (tsc --noEmit)
 npm run lint       # ESLint flat config check
 npm test           # Run unit and route smoke tests via bun test
+npm run profile:editor # Record the synthetic slider/reducer performance profile
 npm run build      # Production Next.js build (system-first sans font stack)
 npm run validate   # Run typecheck, lint, test, and build in sequence
 npm run theme:cli -- validate path/to/theme.css
@@ -85,7 +89,7 @@ npm run theme:cli -- export path/to/theme.css --format tailwind-v4
 npm run theme:cli -- diff before.json after.json
 ```
 
-The editor currently supports HSL and OKLCH output, versioned theme JSON, CSS import/export, local saved themes, shareable URLs, semantic token search, review-before-apply imports, accessibility checks with color-vision simulation, multi-format export controls, theme comparison, and a component-state gallery.
+The editor currently supports HSL and OKLCH output, versioned theme JSON, CSS/JSON file import for existing globals.css themes, local saved themes as named snapshots, versioned read-only share pages with duplicate/fork, semantic token search, review-before-apply imports, Tailwind v3/v4 and shadcn convention detection, accessibility checks with color-vision simulation, CSS/JSON/Tailwind/Style Dictionary exports, theme comparison, and a component-state gallery.
 
 The versioned theme contract is documented in [`docs/theme.schema.json`](docs/theme.schema.json). The CLI uses the same browser serialization and validation layer for `validate`, `import`, `export`, and `diff` commands.
 

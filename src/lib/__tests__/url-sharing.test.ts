@@ -8,6 +8,7 @@ import {
   encodeThemeModelToURL,
   encodeThemeToURL,
   generateShareableURL,
+  generateSharePageURL,
   getThemeFromURL,
 } from "@/lib/url-sharing";
 
@@ -116,6 +117,13 @@ describe("theme serialization and URL sharing", () => {
     expect(decoded?.theme.format).toBe("oklch");
     expect(decoded?.theme.name).toBe("Shared OKLCH");
     expect(getThemeFromURL()).toBeNull();
+  });
+
+  test("builds a versioned read-only share page URL", () => {
+    const theme = createDefaultTheme({ name: "Shared" });
+    const url = generateSharePageURL(theme, "https://tonemify.example");
+    expect(url.startsWith("https://tonemify.example/share?theme=")).toBe(true);
+    expect(decodeThemeModelFromURL(new URL(url).searchParams.get("theme") ?? "")?.theme.name).toBe("Shared");
   });
 
   test("serializes baseline CSS blocks in HSL and OKLCH formats", () => {

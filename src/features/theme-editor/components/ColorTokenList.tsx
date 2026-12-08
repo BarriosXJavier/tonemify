@@ -45,9 +45,12 @@ export const ColorTokenList = memo(function ColorTokenList({
 
   return (
     <>
-      <div className="flex flex-col items-center space-y-2">
-        <p className="text-foreground">You can click on a color to adjust</p>
-        <ArrowDown className="animate-bounce" />
+      <div className="flex items-end justify-between gap-4 border-b border-border/70 pb-3">
+        <div>
+          <p className="text-sm font-semibold text-foreground">Theme tokens</p>
+          <p className="mt-1 text-xs text-muted-foreground">Select a token to tune its color and opacity.</p>
+        </div>
+        <ArrowDown className="hidden h-4 w-4 text-muted-foreground sm:block" aria-hidden="true" />
       </div>
 
       <div className="space-y-4">
@@ -76,7 +79,7 @@ export const ColorTokenList = memo(function ColorTokenList({
                 </h2>
                 <p className="text-xs text-muted-foreground">{group.description}</p>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 {group.tokens.map((definition) => {
                   const config = colors[definition.key];
                   return (

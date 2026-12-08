@@ -15,7 +15,8 @@ import { Label } from "@/components/ui/label";
 import { ColorConfig, ColorFormat } from "@/lib/types";
 import { Share2, Copy, Check, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { generateShareableURL, copyShareableURL } from "@/lib/url-sharing";
+import { generateSharePageURL } from "@/lib/url-sharing";
+import { createDefaultTheme } from "@/lib/theme-model";
 
 interface ShareThemeDialogProps {
   lightColors: Record<string, ColorConfig>;
@@ -38,30 +39,30 @@ export default function ShareThemeDialog({
   const [copied, setCopied] = useState(false);
   const [shareURL, setShareURL] = useState("");
 
-  const shareOptions = {
-    name: themeName,
-    radius,
-    format: colorFormat,
-    includeAlpha,
-  };
-
   const handleOpen = (isOpen: boolean) => {
     setOpen(isOpen);
     if (isOpen) {
-      // Generate URL when dialog opens
-      const url = generateShareableURL(lightColors, darkColors, undefined, shareOptions);
+      const theme = createDefaultTheme({
+        name: themeName ?? "Shared Theme",
+        light: lightColors,
+        dark: darkColors,
+        radius,
+        format: colorFormat,
+        includeAlpha,
+      });
+      const url = generateSharePageURL(theme);
       setShareURL(url);
       setCopied(false);
     }
   };
 
   const handleCopyURL = async () => {
-    const success = await copyShareableURL(lightColors, darkColors, shareOptions);
-    if (success) {
+    try {
+      await navigator.clipboard.writeText(shareURL);
       setCopied(true);
       toast.success("Shareable link copied to clipboard!");
       setTimeout(() => setCopied(false), 2000);
-    } else {
+    } catch {
       toast.error("Failed to copy link");
     }
   };
@@ -78,7 +79,7 @@ export default function ShareThemeDialog({
           <span className="truncate">Share Theme</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="w-[calc(100%-1rem)] sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Share Your Theme</DialogTitle>
           <DialogDescription>

@@ -257,6 +257,16 @@ export function generateShareableURL(
   return `${base}/?theme=${encoded}`;
 }
 
+/** Generate a versioned, read-only share page URL for a complete theme model. */
+export function generateSharePageURL(
+  theme: Theme,
+  baseURL?: string,
+): string {
+  const encoded = encodeThemeModelToURL(theme);
+  const base = baseURL || (typeof window !== "undefined" ? window.location.origin : "");
+  return `${base}/share?theme=${encoded}`;
+}
+
 /**
  * Extract theme from current URL
  */

@@ -38,7 +38,7 @@ export const SaveThemeDialog = memo(function SaveThemeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="w-[calc(100%-1rem)] sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Save Theme</DialogTitle>
         </DialogHeader>
@@ -46,7 +46,7 @@ export const SaveThemeDialog = memo(function SaveThemeDialog({
           value={themeInput}
           onChange={(e) => setThemeInput(e.target.value)}
           placeholder="Enter theme name"
-          className="mb-4"
+          className="mb-4 h-11"
         />
         <div className="flex items-center mb-4">
           <Checkbox

@@ -61,7 +61,7 @@ export default function ThemePresetsPicker({
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="flex items-center justify-center gap-2 h-full w-full"
+          className="flex h-full min-h-[60px] w-full items-center justify-center gap-2"
         >
           <Sparkles className="w-4 h-4" />
           <span>Theme Presets</span>

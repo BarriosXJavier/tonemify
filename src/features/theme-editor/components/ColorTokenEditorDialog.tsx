@@ -65,7 +65,7 @@ export const ColorTokenEditorDialog = memo(function ColorTokenEditorDialog({
 
   return (
     <Dialog open={activeToken !== null} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] w-[calc(100%-1rem)] overflow-y-auto p-3 sm:w-full sm:max-w-lg sm:p-6">
         <DialogHeader>
           <DialogTitle className="capitalize">{activeToken ?? ""}</DialogTitle>
         </DialogHeader>

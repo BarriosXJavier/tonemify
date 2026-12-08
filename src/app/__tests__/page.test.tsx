@@ -7,7 +7,7 @@ describe("main editor route", () => {
   test("renders hero and theme editor shell without throwing", () => {
     const html = renderToString(React.createElement(Home));
 
-    expect(html).toContain("Design your shadcn theme");
+    expect(html).toContain("Design a theme that feels like yours");
     expect(html).toContain('id="theme-generator"');
     expect(html).toContain("Import theme/color");
     expect(html).toContain("Convert Color");

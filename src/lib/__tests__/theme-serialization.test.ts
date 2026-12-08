@@ -8,12 +8,14 @@ import {
 } from "@/lib/theme-model";
 import {
   importThemeInput,
+  detectThemeConventions,
   parseThemeCSS,
   parseThemeJSON,
   serializeThemeToCSS,
   serializeThemeToJSON,
   serializeThemeToTailwindV3,
   serializeThemeToTailwindV4,
+  serializeThemeToStyleDictionary,
 } from "@/lib/theme-serialization";
 import { RADIUS_PRESETS } from "@/lib/theme-tokens";
 import { diffThemes, formatThemeDiff } from "@/lib/theme-diff";
@@ -198,6 +200,32 @@ describe("theme-serialization and model contracts", () => {
     }
   });
 
+  test("detects source conventions for imported theme CSS", () => {
+    expect(
+      detectThemeConventions(`
+        @import "tailwindcss";
+        @theme inline { --color-primary: var(--primary); }
+        :root { --primary: 210 80% 45%; }
+      `),
+    ).toEqual(["css-variables", "shadcn", "tailwind-v4"]);
+
+    expect(detectThemeConventions("@tailwind base; @tailwind utilities;"))
+      .toEqual(["tailwind-v3"]);
+
+    const globalsImport = importThemeInput(`
+      @tailwind base;
+      @tailwind components;
+      @tailwind utilities;
+      :root { --primary: 210 80% 45%; --radius: 0.5rem; }
+      .dark { --primary: 210 80% 65%; }
+    `, "auto");
+    expect(globalsImport.ok).toBe(true);
+    if (globalsImport.ok) {
+      expect(globalsImport.conventions).toEqual(["css-variables", "shadcn", "tailwind-v3"]);
+      expect(globalsImport.theme.radius).toBe("0.5rem");
+    }
+  });
+
   test("exports Tailwind v3 and v4 integration formats", () => {
     const hslTheme = createDefaultTheme({ name: "Tailwind HSL", format: "hsl" });
     const v3 = serializeThemeToTailwindV3(hslTheme);
@@ -213,6 +241,13 @@ describe("theme-serialization and model contracts", () => {
     expect(serializeThemeToTailwindV3(oklchTheme)).toContain(
       '"primary": "var(--primary)"',
     );
+  });
+
+  test("exports Style Dictionary-compatible tokens", () => {
+    const output = JSON.parse(serializeThemeToStyleDictionary(createDefaultTheme({ format: "hsl" })));
+    expect(output.color.light.primary.type).toBe("color");
+    expect(output.color.dark.primary.value).toContain(" ");
+    expect(output.radius.type).toBe("dimension");
   });
 
   test("creates deterministic theme diffs", () => {

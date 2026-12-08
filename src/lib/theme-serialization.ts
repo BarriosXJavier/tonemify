@@ -49,6 +49,35 @@ export interface ThemeCSSParseOptions {
   name?: string;
 }
 
+export type ThemeConvention =
+  | "shadcn"
+  | "tailwind-v3"
+  | "tailwind-v4"
+  | "css-variables";
+
+export function detectThemeConventions(css: string): ThemeConvention[] {
+  const conventions = new Set<ThemeConvention>();
+
+  if (/:root\s*\{|\.dark\s*\{|--[a-zA-Z0-9-]+\s*:/.test(css)) {
+    conventions.add("css-variables");
+  }
+  if (/--(?:background|foreground|primary|primary-foreground)\s*:/.test(css)) {
+    conventions.add("shadcn");
+  }
+  if (
+    /@theme(?:\s+inline)?\s*\{|@import\s+["']tailwindcss["']|--color-[a-zA-Z0-9-]+\s*:/.test(
+      css,
+    )
+  ) {
+    conventions.add("tailwind-v4");
+  }
+  if (/@tailwind\s+(?:base|components|utilities)|@config\s+/.test(css)) {
+    conventions.add("tailwind-v3");
+  }
+
+  return [...conventions];
+}
+
 export type ThemeCSSParseResult =
   | {
       ok: true;
@@ -58,6 +87,7 @@ export type ThemeCSSParseResult =
         light: Record<string, string>;
         dark: Record<string, string>;
       };
+      conventions: ThemeConvention[];
       warnings: ThemeValidationIssue[];
     }
   | {
@@ -71,6 +101,7 @@ export type ThemeImportResult =
       ok: true;
       kind: "json" | "css" | "single-color";
       theme: Theme;
+      conventions: ThemeConvention[];
       warnings: ThemeValidationIssue[];
     }
   | {
@@ -167,6 +198,28 @@ export function serializeThemeToCSS(
 
 export function serializeThemeToJSON(theme: Theme): string {
   return JSON.stringify(theme, null, 2);
+}
+
+/** Generate a Style Dictionary-compatible token tree with CSS color values. */
+export function serializeThemeToStyleDictionary(theme: Theme): string {
+  const toValue = (config: ColorConfig) =>
+    formatColorTokenForCSS(config, theme.format, theme.includeAlpha);
+  const section = (tokens: ThemeTokenValues) =>
+    Object.fromEntries(
+      Object.entries(tokens).map(([key, config]) => [key, { value: toValue(config), type: "color" }]),
+    );
+
+  return JSON.stringify(
+    {
+      color: {
+        light: section(theme.light),
+        dark: section(theme.dark),
+      },
+      radius: { value: theme.radius, type: "dimension" },
+    },
+    null,
+    2,
+  );
 }
 
 /** Generate Tailwind v4 CSS-first theme mappings for a shadcn token set. */
@@ -346,6 +399,7 @@ export function parseThemeCSS(
   }
 
   const cleaned = stripCSSComments(css);
+  const conventions = detectThemeConventions(cleaned);
   const lightBlocks = extractCSSBlocks(cleaned, /:root\s*\{([^}]*)\}/g);
   const darkBlocks = extractCSSBlocks(cleaned, /\.dark\s*\{([^}]*)\}/g);
 
@@ -541,6 +595,7 @@ export function parseThemeCSS(
       light: unknownLight,
       dark: unknownDark,
     },
+    conventions,
     warnings,
   };
 }
@@ -578,6 +633,7 @@ export function importThemeInput(
       ok: true,
       kind: "json",
       theme: jsonResult.theme,
+      conventions: ["css-variables"],
       warnings: jsonResult.warnings,
     };
   }
@@ -596,6 +652,7 @@ export function importThemeInput(
       ok: true,
       kind: "css",
       theme: cssResult.theme,
+      conventions: cssResult.conventions,
       warnings: cssResult.warnings,
     };
   }
@@ -659,6 +716,7 @@ export function importThemeInput(
     ok: true,
     kind: "single-color",
     theme,
+    conventions: ["css-variables"],
     warnings: [],
   };
 }

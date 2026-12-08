@@ -20,12 +20,12 @@ export default function Navbar() {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 w-full">
       {/* Clean navbar with subtle border */}
-      <div className="mx-4 mt-4 rounded-xl border border-border/40 bg-background/80 backdrop-blur-md shadow-sm transition-all duration-300">
+      <div className="mx-3 mt-3 rounded-lg border border-border/70 bg-background/95 shadow-sm sm:mx-6">
         <Link
           href="https://github.com/BarriosXJavier/tonemify"
           target="_blank"
           rel="noopener noreferrer"
-          className="absolute top-0 right-0 group overflow-hidden h-14 hidden md:block rounded-tr-xl"
+          className="hidden"
           aria-label="View source on GitHub"
         >
           <svg
@@ -50,7 +50,7 @@ export default function Navbar() {
         <div className="container flex h-14 items-center justify-between px-6">
           <Link href="/" className="flex items-center space-x-2 group">
             <div className="flex items-center space-x-2 text-foreground">
-              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary transition-colors group-hover:bg-primary/90">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="18"
@@ -74,20 +74,20 @@ export default function Navbar() {
             
             <Link
               href="/saved"
-              className="relative px-3 py-1.5 rounded-md text-muted-foreground transition-colors duration-200 hover:text-foreground hover:bg-accent"
+              className="relative rounded-md px-3 py-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
             >
               Saved
             </Link>
             <Link
               href="/glassmorphism"
-              className="relative px-3 py-1.5 rounded-md text-muted-foreground transition-colors duration-200 hover:text-foreground hover:bg-accent"
+              className="relative rounded-md px-3 py-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
             >
               Glassmorphism
             </Link>
 
             <Link
               href="/contact"
-              className="relative px-3 py-1.5 rounded-md text-muted-foreground transition-colors duration-200 hover:text-foreground hover:bg-accent"
+              className="relative rounded-md px-3 py-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
             >
               Contact/About
             </Link>
@@ -96,7 +96,7 @@ export default function Navbar() {
               href="https://buymeacoffee.com/barrios"
               target="_blank"
               rel="noopener noreferrer"
-              className="relative ml-1 px-3 py-1.5 rounded-md text-muted-foreground transition-colors duration-200 hover:text-foreground hover:bg-accent"
+              className="relative ml-1 rounded-md px-3 py-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
             >
               Buy me a coffee
             </Link>

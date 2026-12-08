@@ -70,11 +70,10 @@ export const ColorTokenCard = memo(function ColorTokenCard({
         items-center
         justify-center
         ${textColor}
-        transition-all
-        duration-400
-        ease-in-out
-        hover:scale-110
-        hover:shadow-xl
+        transition-colors
+        duration-150
+        hover:border-primary/60
+        hover:shadow-md
         cursor-pointer
         active:scale-100
       `}

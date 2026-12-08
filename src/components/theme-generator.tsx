@@ -91,7 +91,7 @@ export default function ThemeGenerator() {
   });
 
   return (
-    <div className="font-mono">
+    <div className="font-sans">
       <div>
         {!showPreview && (
           <div className="lg:col-span-2 space-y-4">

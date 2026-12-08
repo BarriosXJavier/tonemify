@@ -1,0 +1,15 @@
+name: Theme accessibility report
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  accessibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: npm ci
+      - name: Run accessibility and serialization checks
+        run: bun test src/lib/__tests__/color-utils.test.ts src/lib/__tests__/theme-serialization.test.ts

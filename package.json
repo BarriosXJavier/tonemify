@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "ESLINT_USE_FLAT_CONFIG=true eslint .",
     "test": "bun test",
+    "profile:editor": "bun run scripts/profile-editor.ts",
     "theme:cli": "bun run scripts/tonemify.ts",
     "validate": "npm run typecheck && npm run lint && npm test && npm run build"
   },

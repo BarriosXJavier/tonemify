@@ -91,9 +91,9 @@ export const EditorToolbar = memo(function EditorToolbar({
 }: EditorToolbarProps) {
   return (
     <>
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs">
-        <span className="text-muted-foreground">
-          {isDirty ? "Unsaved edits" : "No pending edits"}
+      <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-3 text-xs">
+        <span className="font-medium text-foreground">
+          {isDirty ? "Unsaved changes" : "All changes saved locally"}
         </span>
         <span
           className={isDirty ? "text-warning" : "text-success"}
@@ -103,8 +103,8 @@ export const EditorToolbar = memo(function EditorToolbar({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-3 items-stretch">
-        <div className="flex flex-row gap-1.5 sm:gap-2 items-center justify-center border border-border rounded-lg p-1.5 sm:p-2 bg-muted/30 min-h-[60px]">
+      <div className="grid grid-cols-1 items-stretch gap-2 sm:gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <div className="flex min-h-[60px] flex-row items-center justify-center gap-1.5 border border-border/70 bg-card p-1.5 sm:gap-2 sm:p-2 lg:col-span-2">
           <Button
             variant="ghost"
             onClick={onUndo}
@@ -122,7 +122,7 @@ export const EditorToolbar = memo(function EditorToolbar({
               className="flex items-center justify-center gap-1 sm:gap-2 h-8 sm:h-9 px-1.5 sm:px-2 md:px-3 bg-secondary hover:bg-secondary/80 whitespace-nowrap text-xs w-full"
               title="Generate Random Theme"
             >
-              <span className="hidden xs:inline">🎲</span> Random Theme
+              Randomize
             </Button>
             <span className="text-[10px] sm:text-xs text-muted-foreground font-medium">
               {historyIndex + 1}/{historyLength}
@@ -154,18 +154,22 @@ export const EditorToolbar = memo(function EditorToolbar({
         <Button
           variant="outline"
           onClick={onOpenPreview}
-          className="flex items-center justify-center gap-2 h-full min-h-[60px] bg-muted/30 hover:bg-muted/50 text-sm sm:text-base"
+          className="flex min-h-[60px] items-center justify-center gap-2 text-sm hover:bg-accent sm:text-base"
           title="View Theme Preview"
         >
-          <span className="text-lg sm:text-xl">👁️</span>
           Preview
         </Button>
       </div>
 
       {/* Tailwind Color Picker - Full Width */}
-      <TailwindColorPicker onApplyColor={onApplyTailwindColor} />
+      <div className="border-y border-border/70 py-4">
+        <div className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Start with a color
+        </div>
+        <TailwindColorPicker onApplyColor={onApplyTailwindColor} />
+      </div>
 
-      <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 gap-2 xs:grid-cols-2 md:grid-cols-4">
         <Button
           variant="outline"
           onClick={onOpenImport}
@@ -216,9 +220,9 @@ export const EditorToolbar = memo(function EditorToolbar({
       </div>
 
       {/* Mode & Radius Controls */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-3 items-stretch">
+      <div className="grid grid-cols-1 items-stretch gap-2 sm:gap-3 md:grid-cols-3">
         {/* Light/Dark Mode Toggle */}
-        <div className="flex gap-2 border border-border rounded-lg p-2 bg-muted/30 min-h-[60px]">
+        <div className="flex min-h-[60px] gap-2 border border-border/70 bg-card p-2">
           <Button
             onClick={() => onSwitchMode("light")}
             className={`relative flex-1 flex items-center justify-center gap-1.5 sm:gap-2 h-9 sm:h-10 text-xs sm:text-sm ${
@@ -250,7 +254,7 @@ export const EditorToolbar = memo(function EditorToolbar({
         </div>
 
         {/* Color Format Toggle */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 border border-border rounded-lg p-2 bg-muted/30 min-h-[60px]">
+        <div className="flex min-h-[60px] flex-col items-center justify-center gap-2 border border-border/70 bg-card p-2 sm:flex-row">
           <div className="flex gap-1">
             <Button
               variant={colorFormat === "hsl" ? "default" : "ghost"}
@@ -272,7 +276,7 @@ export const EditorToolbar = memo(function EditorToolbar({
         </div>
 
         {/* Border Radius Selector */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 border border-border rounded-lg p-2 bg-muted/30 min-h-[60px]">
+        <div className="flex min-h-[60px] flex-col items-center justify-center gap-2 border border-border/70 bg-card p-2 sm:flex-row">
           <div className="flex gap-1 flex-wrap justify-center">
             {RADIUS_PRESETS.map((radius) => (
               <Button
@@ -289,7 +293,7 @@ export const EditorToolbar = memo(function EditorToolbar({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 sm:gap-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
         <Button variant="outline" onClick={onOpenAccessibility}>
           Accessibility
         </Button>
@@ -321,7 +325,7 @@ export const EditorToolbar = memo(function EditorToolbar({
       <Button
         variant="destructive"
         onClick={onReset}
-        className="flex items-center justify-center gap-1.5 sm:gap-2 h-11 sm:h-12 w-full text-xs sm:text-sm"
+        className="flex h-10 w-full items-center justify-center gap-1.5 text-xs sm:gap-2 sm:text-sm"
         title="Reset to Default"
       >
         <RefreshCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />

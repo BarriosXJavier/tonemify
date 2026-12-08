@@ -16,9 +16,10 @@ import {
   serializeThemeToJSON,
   serializeThemeToTailwindV3,
   serializeThemeToTailwindV4,
+  serializeThemeToStyleDictionary,
 } from "@/lib/theme-serialization";
 
-type ExportFormat = "css" | "json" | "tailwind-v3" | "tailwind-v4";
+type ExportFormat = "css" | "json" | "tailwind-v3" | "tailwind-v4" | "style-dictionary";
 
 interface ExportThemeDialogProps {
   open: boolean;
@@ -31,6 +32,7 @@ const formatLabels: Record<ExportFormat, string> = {
   json: "Theme JSON",
   "tailwind-v3": "Tailwind v3 config",
   "tailwind-v4": "Tailwind v4 @theme CSS",
+  "style-dictionary": "Style Dictionary tokens",
 };
 
 export function ExportThemeDialog({
@@ -48,6 +50,8 @@ export function ExportThemeDialog({
         return serializeThemeToTailwindV3(theme);
       case "tailwind-v4":
         return serializeThemeToTailwindV4(theme);
+      case "style-dictionary":
+        return serializeThemeToStyleDictionary(theme);
       case "css":
       default:
         return serializeThemeToCSS(theme);
@@ -64,7 +68,7 @@ export function ExportThemeDialog({
   };
 
   const downloadOutput = () => {
-    const extension = format === "json" ? "json" : format === "tailwind-v3" ? "js" : "css";
+    const extension = format === "tailwind-v3" ? "js" : format === "css" || format === "tailwind-v4" ? "css" : "json";
     const blob = new Blob([output], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -76,7 +80,7 @@ export function ExportThemeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-h-[90vh] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Export theme</DialogTitle>
           <DialogDescription>
@@ -103,7 +107,7 @@ export function ExportThemeDialog({
             readOnly
             value={output}
             aria-label={`${formatLabels[format]} output`}
-            className="min-h-[320px] w-full rounded-md border bg-muted/30 p-3 font-mono text-xs"
+            className="min-h-[320px] w-full resize-y rounded-md border bg-muted/30 p-3 font-mono text-xs leading-5"
             onFocus={(event) => event.currentTarget.select()}
           />
           <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">

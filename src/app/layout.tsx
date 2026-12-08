@@ -6,7 +6,6 @@ import { Toaster } from "@/components/ui/sonner";
 import Footer from "@/components/footer";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { AnimatedBackground } from "@/components/animated-background";
 
 export const metadata: Metadata = {
   title: "Tonemify",
@@ -27,7 +26,6 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AnimatedBackground />
           <Navbar />
           <main className="flex-1">
             {children}
