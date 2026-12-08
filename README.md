@@ -78,9 +78,14 @@ npm run lint       # ESLint flat config check
 npm test           # Run unit and route smoke tests via bun test
 npm run build      # Production Next.js build (system-first sans font stack)
 npm run validate   # Run typecheck, lint, test, and build in sequence
+npm run theme:cli -- validate path/to/theme.css
+npm run theme:cli -- export path/to/theme.css --format tailwind-v4
+npm run theme:cli -- diff before.json after.json
 ```
 
 The editor currently supports HSL and OKLCH output, versioned theme JSON, CSS import/export, local saved themes, shareable URLs, semantic token search, review-before-apply imports, accessibility checks with color-vision simulation, and multi-format export controls.
+
+The versioned theme contract is documented in [`docs/theme.schema.json`](docs/theme.schema.json). The CLI uses the same browser serialization and validation layer for `validate`, `import`, `export`, and `diff` commands.
 
 ## Usage
 

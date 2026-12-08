@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tonemify.app/schema/theme.v1.json",
+  "title": "Tonemify Theme",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "light", "dark", "radius", "format", "includeAlpha", "createdAt", "updatedAt"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "light": { "$ref": "#/$defs/tokenMap" },
+    "dark": { "$ref": "#/$defs/tokenMap" },
+    "radius": { "type": "string", "pattern": "^(0|(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:rem|px|em))$" },
+    "format": { "enum": ["hsl", "oklch"] },
+    "includeAlpha": { "type": "boolean" },
+    "unknownTokens": {
+      "type": "object",
+      "properties": {
+        "light": { "type": "object", "additionalProperties": { "type": "string" } },
+        "dark": { "type": "object", "additionalProperties": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "metadata": { "type": "object" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "color": {
+      "type": "object",
+      "required": ["hue", "saturation", "lightness"],
+      "properties": {
+        "hue": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 },
+        "saturation": { "type": "number", "minimum": 0, "maximum": 100 },
+        "lightness": { "type": "number", "minimum": 0, "maximum": 100 },
+        "alpha": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "tokenMap": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/color" }
+    }
+  },
+  "additionalProperties": false
+}
